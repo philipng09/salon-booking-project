@@ -340,6 +340,26 @@ Route::prefix('admin')
 
         Route::delete('/reviews/{id}', 'destroyReview')
             ->name('reviews.destroy');
+            Route::get('/users', 'users')
+            ->name('users.index');
+
+        Route::get('/salons', 'salons')
+            ->name('salons.index');
+
+        Route::get('/bookings', 'bookings')
+            ->name('bookings.index');
+
+        Route::get('/payments', 'payments')
+            ->name('payments.index');
+
+        Route::get('/hair-models', 'hairModels')
+            ->name('hair-models.index');
+
+        Route::get('/blogs', 'blogs')
+            ->name('blogs.index');
+
+        Route::get('/reviews', 'reviews')
+            ->name('reviews.index');
     });
 
 /*

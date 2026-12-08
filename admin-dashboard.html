@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 
@@ -16,8 +15,8 @@
     <!-- CSS -->
     <link rel="stylesheet" href="./css/admin-dashboard.css">
 
-    <!-- JavaScript: products.js là nguồn dữ liệu salon thật của website -->
-    <script src="./js/products.js" defer></script>
+    <!-- JavaScript: Dùng API Client chung của Laravel thay cho products.js -->
+    <script src="./js/api.js" defer></script>
     <script src="./js/admin-dashboard.js" defer></script>
 
     <style>
@@ -166,7 +165,7 @@
 
     <!-- NỘI DUNG -->
 
-    <main class="page-shell"><p style="padding:12px;background:#fff3cd;color:#664d03;border-radius:8px;">Dashboard demo: Authentication uses Laravel. Management data and actions are not yet connected to MySQL.</p>
+    <main class="page-shell">
 
         <div class="page-head">
 
@@ -255,9 +254,11 @@
 
     <div id="toast" role="status"></div>
 
-    <!-- KIỂM TRA KHỞI TẠO -->
-
-
+    <script>
+        // Ẩn nội dung quản trị trước khi xác thực session Laravel
+        document.querySelectorAll(".app-header, main, .site-footer")
+            .forEach(el => { el.style.visibility = "hidden"; });
+    </script>
 
 </body>
 
