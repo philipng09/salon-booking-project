@@ -276,6 +276,9 @@ Route::prefix('owner')
         Route::delete('/services/{id}', 'destroyService')
             ->name('services.destroy');
 
+        Route::patch('/services/{id}/availability', 'setServiceAvailability')
+            ->name('services.availability');
+
         // MY07 - MY09: Stylist
         Route::post('/stylists', 'storeStylist')
             ->name('stylists.store');
@@ -308,6 +311,10 @@ Route::prefix('owner')
 
         Route::patch('/applications/{id}/status', 'updateApplicationStatus')
             ->name('applications.status');
+
+        // MY16: Tạo lịch hẹn cho ứng viên đã duyệt
+        Route::post('/applications/{id}/booking', 'createBookingFromApplication')
+            ->name('applications.booking');
     });
 
 /*
