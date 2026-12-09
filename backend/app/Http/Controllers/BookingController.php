@@ -340,6 +340,10 @@ class BookingController extends Controller
     }
 
     // Kiểm tra khung giờ bắt đầu của stylist
+    // Hỗ trợ 2 dạng lưu available_hours (đồng bộ với BookingSupportController):
+    //   - Dạng phẳng:  ["09:00", "10:30"]  (áp dụng mọi ngày)
+    //   - Dạng theo thứ: {"T2": ["09:00"], "T3": [], ..., "CN": []}
+    //     (mảng rỗng nghĩa là stylist nghỉ ngày đó)
     private function validateStylistHours(
         Stylist $stylist,
         Carbon $start
@@ -363,6 +367,43 @@ class BookingController extends Controller
             throw ValidationException::withMessages([
                 'stylist_id' => 'Stylist chưa được cấu hình giờ làm việc.',
             ]);
+        }
+
+        // Dạng theo thứ trong tuần
+        $hasNestedHours = collect($availableHours)->contains(
+            static fn ($value) => is_array($value)
+        );
+
+        if ($hasNestedHours) {
+            $weekdayKeys = [
+                0 => ['CN', '0', 'sunday'],
+                1 => ['T2', '1', 'monday'],
+                2 => ['T3', '2', 'tuesday'],
+                3 => ['T4', '3', 'wednesday'],
+                4 => ['T5', '4', 'thursday'],
+                5 => ['T6', '5', 'friday'],
+                6 => ['T7', '6', 'saturday'],
+            ];
+
+            $dailyHours = [];
+
+            foreach ($weekdayKeys[$start->dayOfWeek] as $key) {
+                if (
+                    isset($availableHours[$key]) &&
+                    is_array($availableHours[$key])
+                ) {
+                    $dailyHours = $availableHours[$key];
+                    break;
+                }
+            }
+
+            if (empty($dailyHours)) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'Stylist nghỉ vào ngày đã chọn.',
+                ]);
+            }
+
+            $availableHours = $dailyHours;
         }
 
         // Chuẩn hóa các mốc giờ
