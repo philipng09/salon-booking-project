@@ -50,7 +50,9 @@
     revenuePage: 1,
     hairModels: [],
     applications: null,
-    hoursDraft: {}
+    hoursDraft: {},
+    dayDraft: {},
+    applicationsData: null
   };
 
   let toastTimer;
@@ -111,10 +113,11 @@
   $("modal-form").onsubmit = async event => {
     event.preventDefault();
     const submit = event.submitter;
-    const values = Object.fromEntries(new FormData(event.target));
+    const formData = new FormData(event.target);
+    const values = Object.fromEntries(formData);
     if (submit) submit.disabled = true;
     try {
-      if (modalCallback) await modalCallback(values);
+      if (modalCallback) await modalCallback(values, formData);
       $("modal").close();
     } catch (error) {
       showError(error, event.target);
@@ -365,12 +368,53 @@
   }
 
   // ---------- Trang: Stylist & Khung giờ (MY07 - MY09) ----------
-  function hoursOf(stylist) {
+  const DAYS = [
+    ["T2", "Thứ 2"], ["T3", "Thứ 3"], ["T4", "Thứ 4"], ["T5", "Thứ 5"],
+    ["T6", "Thứ 6"], ["T7", "Thứ 7"], ["CN", "Chủ nhật"]
+  ];
+  const DAY_BY_NUMBER = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+  // Chuyển available_hours từ server (dạng phẳng hoặc theo thứ) thành {T2:[..],...,CN:[..]}
+  function weeklyFromRaw(raw) {
+    const week = {};
+    const flat = Array.isArray(raw) && raw.every(v => typeof v === "string");
+    DAYS.forEach(([key]) => {
+      if (flat) week[key] = [...raw];
+      else if (raw && typeof raw === "object" && Array.isArray(raw[key])) week[key] = [...raw[key]];
+      else week[key] = [];
+    });
+    return week;
+  }
+
+  function weeklyOf(stylist) {
     if (!state.hoursDraft[stylist.id]) {
-      const raw = Array.isArray(stylist.available_hours) ? stylist.available_hours : [];
-      state.hoursDraft[stylist.id] = [...raw];
+      state.hoursDraft[stylist.id] = weeklyFromRaw(stylist.available_hours);
     }
     return state.hoursDraft[stylist.id];
+  }
+
+  function selectedDay(stylist) {
+    if (!state.dayDraft[stylist.id]) {
+      const week = weeklyOf(stylist);
+      const firstWorking = DAYS.find(([key]) => week[key].length);
+      state.dayDraft[stylist.id] = firstWorking ? firstWorking[0] : "T2";
+    }
+    return state.dayDraft[stylist.id];
+  }
+
+  // Giờ làm của stylist vào một ngày cụ thể (YYYY-MM-DD), dựa trên lịch đã lưu
+  function hoursForDate(stylist, dateText) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText || "")) return [];
+    const key = DAY_BY_NUMBER[new Date(dateText + "T00:00:00").getDay()];
+    return weeklyFromRaw(stylist.available_hours)[key] || [];
+  }
+
+  function workingDaysText(stylist) {
+    const week = weeklyOf(stylist);
+    const working = DAYS.filter(([key]) => week[key].length);
+    if (!working.length) return `<span class="badge cancelled">Nghỉ cả tuần</span>`;
+    if (working.length === 7) return "Cả tuần";
+    return esc(working.map(([, label]) => label).join(", "));
   }
 
   function renderStylists() {
@@ -383,39 +427,50 @@
           ${button("addStylist", "", "+ Thêm Stylist", "btn-yellow")}
         </div>
         ${table(
-          ["Mã", "Họ tên", "SĐT", "Kinh nghiệm", "Số khung giờ", "Thao tác"],
+          ["Mã", "Họ tên", "SĐT", "Kinh nghiệm", "Ngày làm việc", "Thao tác"],
           stylists.map(s => [
             "#" + esc(s.id),
             esc(s.name),
             esc(s.phone || "—"),
             s.experience_years != null ? esc(s.experience_years) + " năm" : "—",
-            hoursOf(s).length,
+            workingDaysText(s),
             button("editStylist", s.id, "Sửa") + " " + button("deleteStylist", s.id, "Xóa", "btn-danger")
           ])
         )}
       </div>
 
       <div class="card">
-        <div class="toolbar"><h2 style="margin:0;font-size:17px;">Khung giờ làm việc theo Stylist</h2></div>
+        <div class="toolbar"><h2 style="margin:0;font-size:17px;">Lịch làm việc theo ngày của Stylist</h2></div>
         <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">
-          Chọn các giờ bắt đầu mà stylist nhận khách rồi bấm "Lưu khung giờ". Khung giờ áp dụng cho mọi ngày trong tuần.
-          Khách chỉ đặt được các giờ đã chọn. Lịch nghỉ theo từng ngày chưa được hỗ trợ vì cần thống nhất cấu trúc dữ liệu với module Đặt lịch.
+          Chọn từng thứ trong tuần, bật các giờ bắt đầu mà stylist nhận khách rồi bấm "Lưu lịch làm việc".
+          Ngày không chọn giờ nào được tính là ngày nghỉ: khách không đặt được ngày đó.
+          Lịch đã đặt trước đó không bị hủy tự động.
         </p>
         <div class="owner-stylist-grid">
           ${stylists.map(s => {
-            const active = hoursOf(s);
+            const week = weeklyOf(s);
+            const day = selectedDay(s);
+            const active = week[day];
             const grid = [...new Set([...HOURS, ...active])].sort();
             return `<article class="owner-stylist-card">
               <h3>${esc(s.name)} <small>(#${esc(s.id)})</small></h3>
-              <p>${active.length} khung giờ đang bật</p>
+              <div class="owner-presets" style="margin:0 0 12px;">
+                ${DAYS.map(([key, label]) => `<button type="button"
+                  class="btn btn-sm ${key === day ? "btn-primary" : "btn-outline"}"
+                  data-action="pickDay" data-id="${esc(s.id)}" data-day="${key}">${label}${week[key].length ? "" : " (nghỉ)"}</button>`).join("")}
+              </div>
+              <p>${active.length ? active.length + " khung giờ đang bật" : "Đang nghỉ ngày này"}</p>
               <div class="owner-slot-grid">${grid.map(h => {
                 const on = active.includes(h);
                 return `<button type="button" class="owner-slot ${on ? "selected" : ""}" data-action="toggleHour" data-id="${esc(s.id)}" data-hour="${h}" aria-pressed="${on}">${h}</button>`;
               }).join("")}</div>
               <div class="owner-presets">
-                ${[["morning", "Ca sáng"], ["afternoon", "Ca chiều"], ["evening", "Ca tối"], ["all", "Chọn tất cả"], ["none", "Tắt tất cả"]].map(([v, label]) =>
+                ${[["morning", "Ca sáng"], ["afternoon", "Ca chiều"], ["evening", "Ca tối"], ["all", "Chọn tất cả"], ["none", "Nghỉ cả ngày"]].map(([v, label]) =>
                   `<button class="btn btn-outline btn-sm" type="button" data-action="presetHours" data-preset="${v}" data-id="${esc(s.id)}">${label}</button>`).join("")}
-                <button class="btn btn-yellow btn-sm" type="button" data-action="saveHours" data-id="${esc(s.id)}">Lưu khung giờ</button>
+              </div>
+              <div class="owner-presets">
+                <button class="btn btn-outline btn-sm" type="button" data-action="copyDay" data-id="${esc(s.id)}">Áp dụng giờ này cho mọi ngày</button>
+                <button class="btn btn-yellow btn-sm" type="button" data-action="saveHours" data-id="${esc(s.id)}">Lưu lịch làm việc</button>
               </div>
             </article>`;
           }).join("") || `<div class="empty">Chưa có stylist.</div>`}
@@ -441,6 +496,7 @@
       }
       await loadDashboard();
       state.hoursDraft = {};
+      state.dayDraft = {};
       renderStylists();
       notify(item ? "Đã cập nhật stylist." : "Đã thêm stylist.");
     });
@@ -487,15 +543,20 @@
             ${button("addService", "", "+ Thêm dịch vụ", "btn-yellow")}
           </div>
           ${table(
-            ["Tên dịch vụ", "Giá", "Thời lượng", "Thao tác"],
+            ["Tên dịch vụ", "Giá", "Thời lượng", "Trạng thái", "Thao tác"],
             services.map(sv => [
               `<strong>${esc(sv.name)}</strong>${sv.category ? `<div style="font-size:12px;color:var(--muted);">${esc(sv.category)}</div>` : ""}`,
               money(sv.price),
               esc(sv.duration) + " phút",
-              button("editService", sv.id, "Sửa") + " " + button("deleteService", sv.id, "Xóa", "btn-danger")
+              isServiceActive(sv)
+                ? `<span class="badge active">Đang cung cấp</span>`
+                : `<span class="badge cancelled">Ngừng cung cấp</span>`,
+              button("editService", sv.id, "Sửa") + " " +
+              button("toggleService", sv.id, isServiceActive(sv) ? "Ngừng cung cấp" : "Mở lại") + " " +
+              button("deleteService", sv.id, "Xóa", "btn-danger")
             ])
           )}
-          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">Giá mới chỉ áp dụng cho lịch đặt sau đó. Lịch đã đặt giữ nguyên giá cũ. Dịch vụ đã có lịch sử đặt lịch không xóa được.</p>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">Giá mới chỉ áp dụng cho lịch đặt sau đó. Lịch đã đặt giữ nguyên giá cũ. Dịch vụ "Ngừng cung cấp" bị ẩn khỏi trang khách và không đặt mới được, nhưng lịch sử đặt lịch vẫn giữ nguyên. Dịch vụ đã có lịch sử không xóa được, hãy chọn "Ngừng cung cấp".</p>
         </div>
       </div>`;
 
@@ -524,6 +585,12 @@
         if (submit) submit.disabled = false;
       }
     };
+  }
+
+  function isServiceActive(service) {
+    return service.is_active === undefined || service.is_active === null
+      ? true
+      : Boolean(service.is_active);
   }
 
   function serviceForm(item) {
@@ -589,6 +656,7 @@
     if (!card) return;
     const result = await API.get(`/owner/hair-models/${modelId}/applications`);
     const list = result.applications || [];
+    state.applicationsData = result;
 
     card.innerHTML = `
       <h2 style="margin:0 0 12px;font-size:17px;">Hồ sơ ứng tuyển · ${esc(result.hair_model.title)}</h2>
@@ -602,7 +670,11 @@
           `<span class="badge ${a.status === "approved" ? "active" : a.status === "rejected" ? "cancelled" : "pending"}">${esc(APPLICATION_LABELS[a.status] || a.status)}</span>`,
           a.status === "pending"
             ? button("approveApplication", a.id, "Duyệt", "btn-primary") + " " + button("rejectApplication", a.id, "Từ chối", "btn-danger")
-            : "Đã xử lý"
+            : a.status === "approved"
+              ? (a.booking_id
+                  ? `Đã tạo lịch #${esc(a.booking_id)}`
+                  : button("bookApplication", a.id, "Tạo lịch hẹn", "btn-yellow"))
+              : "Đã xử lý"
         ])
       )}`;
   }
@@ -625,6 +697,65 @@
       await renderModels();
       notify("Đã đăng tin. Tin đang chờ Admin mở.");
     });
+  }
+
+  // MY16: Tạo lịch hẹn cho ứng viên đã duyệt
+  function applicationBookingForm(application) {
+    const salon = state.salon;
+    const stylists = salon.stylists || [];
+    const services = (salon.services || []).filter(isServiceActive);
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+    if (!stylists.length || !services.length) {
+      notify("Salon cần có ít nhất 1 stylist và 1 dịch vụ đang cung cấp.");
+      return;
+    }
+
+    openModal("Tạo lịch hẹn cho " + (application.user?.full_name || "ứng viên"), `
+      <label>Stylist
+        <select name="stylist_id" required>
+          ${stylists.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}
+        </select>
+      </label>
+      <label>Ngày hẹn<input type="date" name="booking_date" min="${tomorrow}" value="${tomorrow}" required></label>
+      <label>Giờ bắt đầu
+        <select name="start_time" required></select>
+      </label>
+      <div style="font-size:13px;font-weight:600;margin:6px 0;">Dịch vụ</div>
+      ${services.map(sv => `
+        <label style="display:flex;gap:8px;align-items:center;font-weight:400;">
+          <input type="checkbox" name="service_ids" value="${esc(sv.id)}" style="width:auto;">
+          ${esc(sv.name)} · ${money(sv.price)} · ${esc(sv.duration)} phút
+        </label>`).join("")}
+      <label>Ghi chú<textarea name="note" maxlength="500"></textarea></label>
+      <p style="font-size:12px;color:var(--muted);margin:6px 0 0;">Lịch được tạo ở trạng thái chờ xác nhận. Ứng viên cần chọn cách thanh toán trong thời gian giữ chỗ.</p>
+    `, async (values, formData) => {
+      const serviceIds = formData.getAll("service_ids").map(Number);
+      if (!serviceIds.length) throw new Error("Vui lòng chọn ít nhất một dịch vụ.");
+      if (!values.start_time) throw new Error("Stylist nghỉ hoặc không có khung giờ vào ngày đã chọn.");
+      await API.post(`/owner/applications/${application.id}/booking`, {
+        stylist_id: Number(values.stylist_id),
+        service_ids: serviceIds,
+        booking_date: values.booking_date,
+        start_time: values.start_time,
+        note: values.note.trim() || null
+      });
+      await loadApplications(state.applications);
+      notify("Đã tạo lịch hẹn cho ứng viên.");
+    });
+
+    // Cập nhật danh sách giờ theo stylist và ngày đã chọn
+    const form = $("modal-form");
+    const refreshTimes = () => {
+      const stylist = stylists.find(s => String(s.id) === form.elements.stylist_id.value);
+      const hours = stylist ? hoursForDate(stylist, form.elements.booking_date.value) : [];
+      form.elements.start_time.innerHTML = hours.length
+        ? hours.map(h => `<option value="${h}">${h}</option>`).join("")
+        : `<option value="">Stylist nghỉ ngày này</option>`;
+    };
+    form.elements.stylist_id.onchange = refreshTimes;
+    form.elements.booking_date.onchange = refreshTimes;
+    refreshTimes();
   }
 
   // ---------- Điều hướng ----------
@@ -673,7 +804,8 @@
   async function run(task, successMessage) {
     try {
       await task();
-      if (successMessage) notify(successMessage);
+      const text = typeof successMessage === "function" ? successMessage() : successMessage;
+      if (text) notify(text);
       await loadDashboard();
       await render();
     } catch (error) {
@@ -732,35 +864,64 @@
         return run(async () => {
           await API.delete(`/owner/stylists/${id}`);
           delete state.hoursDraft[id];
+          delete state.dayDraft[id];
         }, "Đã xóa stylist.");
+      case "pickDay": {
+        state.dayDraft[id] = btn.dataset.day;
+        return renderStylists();
+      }
       case "toggleHour": {
         const st = (salon.stylists || []).find(s => String(s.id) === id);
         if (!st) return;
-        const list = hoursOf(st);
+        const week = weeklyOf(st);
+        const day = selectedDay(st);
         const hour = btn.dataset.hour;
-        state.hoursDraft[st.id] = list.includes(hour) ? list.filter(h => h !== hour) : [...list, hour].sort();
+        week[day] = week[day].includes(hour) ? week[day].filter(h => h !== hour) : [...week[day], hour].sort();
         return renderStylists();
       }
       case "presetHours": {
         const st = (salon.stylists || []).find(s => String(s.id) === id);
         if (!st) return;
-        state.hoursDraft[st.id] = HOURS.filter(PRESETS[btn.dataset.preset]);
+        weeklyOf(st)[selectedDay(st)] = HOURS.filter(PRESETS[btn.dataset.preset]);
+        return renderStylists();
+      }
+      case "copyDay": {
+        const st = (salon.stylists || []).find(s => String(s.id) === id);
+        if (!st) return;
+        const week = weeklyOf(st);
+        const hours = [...week[selectedDay(st)]];
+        DAYS.forEach(([key]) => { week[key] = [...hours]; });
+        notify("Đã áp dụng giờ này cho cả tuần. Nhớ bấm \"Lưu lịch làm việc\".");
         return renderStylists();
       }
       case "saveHours": {
         const st = (salon.stylists || []).find(s => String(s.id) === id);
         if (!st) return;
-        const hours = hoursOf(st);
-        if (!hours.length && !confirm("Bỏ chọn hết khung giờ nghĩa là khách không đặt được stylist này. Vẫn lưu?")) return;
+        const week = weeklyOf(st);
+        if (!DAYS.some(([key]) => week[key].length) &&
+            !confirm("Cả tuần đều nghỉ nghĩa là khách không đặt được stylist này. Vẫn lưu?")) return;
+        let message = "Đã lưu lịch làm việc.";
         return run(async () => {
-          await API.patch(`/owner/stylists/${id}/schedule`, { available_hours: hours });
+          const result = await API.patch(`/owner/stylists/${id}/schedule`, { weekly_hours: week });
           delete state.hoursDraft[id];
-        }, "Đã lưu khung giờ làm việc.");
+          delete state.dayDraft[id];
+          if (result && result.affected_bookings > 0) {
+            message = `Đã lưu. Có ${result.affected_bookings} lịch sắp tới nằm ngoài lịch làm việc mới, hãy kiểm tra ở tab Lịch hẹn.`;
+          }
+        }, () => message);
       }
 
       // --- Dịch vụ ---
       case "addService": return serviceForm();
       case "editService": return serviceForm((salon.services || []).find(s => String(s.id) === id));
+      case "toggleService": {
+        const sv = (salon.services || []).find(x => String(x.id) === id);
+        if (!sv) return;
+        const next = !isServiceActive(sv);
+        if (!next && !confirm("Ngừng cung cấp dịch vụ này? Khách sẽ không đặt mới được, lịch đã đặt vẫn giữ nguyên.")) return;
+        return run(() => API.patch(`/owner/services/${id}/availability`, { is_active: next }),
+          next ? "Đã mở lại dịch vụ." : "Đã ngừng cung cấp dịch vụ.");
+      }
       case "deleteService":
         if (!confirm("Xóa dịch vụ này?")) return;
         return run(() => API.delete(`/owner/services/${id}`), "Đã xóa dịch vụ.");
@@ -770,6 +931,11 @@
       case "viewApplications":
         try { await loadApplications(id); } catch (error) { notify(error.message); }
         return;
+      case "bookApplication": {
+        const app = (state.applicationsData?.applications || []).find(a => String(a.id) === id);
+        if (app) applicationBookingForm(app);
+        return;
+      }
       case "approveApplication":
       case "rejectApplication": {
         const status = action === "approveApplication" ? "approved" : "rejected";
