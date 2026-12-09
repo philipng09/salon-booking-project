@@ -10,12 +10,21 @@ use App\Models\Salon;
 use App\Models\Service;
 use App\Models\Stylist;
 use App\Models\Voucher;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class SalonOwnerController extends Controller
 {
     private const TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+    // Khóa lịch làm việc theo thứ, đồng bộ với BookingSupportController
+    private const WEEK_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+    private const DAY_BY_NUMBER = [
+        0 => 'CN', 1 => 'T2', 2 => 'T3', 3 => 'T4',
+        4 => 'T5', 5 => 'T6', 6 => 'T7'
+    ];
 
     // ------------------------------------------------------------------
     // Hàm dùng chung
@@ -76,7 +85,7 @@ class SalonOwnerController extends Controller
     {
         $salons = Salon::where('owner_id', $request->user()->id)
             ->with([
-                'services' => fn ($q) => $q->orderBy('id'),
+                'services' => fn ($q) => $q->withoutGlobalScope('active')->orderBy('id'),
                 'stylists' => fn ($q) => $q->orderBy('id'),
             ])
             ->orderBy('id')
@@ -298,7 +307,7 @@ class SalonOwnerController extends Controller
 
     public function updateService(Request $request, $id)
     {
-        $service = Service::whereHas(
+        $service = Service::withoutGlobalScope('active')->whereHas(
             'salon',
             function ($query) use ($request) {
                 $query->where(
@@ -329,7 +338,7 @@ class SalonOwnerController extends Controller
     {
         return DB::transaction(function () use ($request, $id) {
 
-            $service = Service::whereHas(
+            $service = Service::withoutGlobalScope('active')->whereHas(
                 'salon',
                 function ($query) use ($request) {
                     $query->where(
@@ -344,7 +353,8 @@ class SalonOwnerController extends Controller
             // Không xóa dịch vụ đã xuất hiện trong Booking
             if ($service->bookingServices()->exists()) {
                 return response()->json([
-                    'message' => 'Không thể xóa dịch vụ đã có lịch sử đặt lịch.'
+                    'message' => 'Không thể xóa dịch vụ đã có lịch sử đặt lịch. '
+                        . 'Hãy chọn "Ngừng cung cấp" để khách không đặt mới được nữa.'
                 ], 422);
             }
 
@@ -354,6 +364,30 @@ class SalonOwnerController extends Controller
                 'message' => 'Xóa dịch vụ thành công.'
             ]);
         });
+    }
+
+    // MY06: Ngừng cung cấp / mở lại dịch vụ (không xóa dữ liệu lịch sử)
+    public function setServiceAvailability(Request $request, $id)
+    {
+        $data = $request->validate([
+            'is_active' => 'required|boolean'
+        ]);
+
+        $service = Service::withoutGlobalScope('active')
+            ->whereHas(
+                'salon',
+                fn ($q) => $q->where('owner_id', $request->user()->id)
+            )
+            ->findOrFail($id);
+
+        $service->update(['is_active' => $request->boolean('is_active')]);
+
+        return response()->json([
+            'message' => $service->is_active
+                ? 'Đã mở lại dịch vụ cho khách đặt.'
+                : 'Đã ngừng cung cấp dịch vụ. Lịch đã đặt trước đó không bị ảnh hưởng.',
+            'service' => $service->fresh()
+        ]);
     }
 
     // ------------------------------------------------------------------
@@ -413,8 +447,11 @@ class SalonOwnerController extends Controller
         ]);
     }
 
-    // Chỉ cập nhật available_hours, giữ nguyên cấu trúc
-    // mảng giờ bắt đầu ["09:00","10:30"] mà BookingController đang đọc.
+    // MY09: Lịch làm việc theo thứ trong tuần.
+    // Body: {"weekly_hours": {"T2": ["09:00","10:30"], "T3": [], ..., "CN": []}}
+    // Mảng rỗng của một ngày nghĩa là stylist nghỉ ngày đó.
+    // Nếu 7 ngày giống hệt nhau thì lưu dạng phẳng ["09:00", ...] như cũ,
+    // còn khác nhau thì lưu dạng theo thứ (BookingSupportController đã đọc được).
     public function updateStylistSchedule(Request $request, $id)
     {
         $stylist = Stylist::whereHas(
@@ -422,16 +459,58 @@ class SalonOwnerController extends Controller
             fn ($q) => $q->where('owner_id', $request->user()->id)
         )->findOrFail($id);
 
-        $data = $request->validate($this->hoursRules(true));
+        $rules = ['weekly_hours' => 'required|array'];
+
+        foreach (self::WEEK_DAYS as $day) {
+            $rules["weekly_hours.$day"] = 'present|array|max:48';
+            $rules["weekly_hours.$day.*"] = [
+                'string',
+                'regex:/^(?:[01]\d|2[0-3]):[0-5]\d$/'
+            ];
+        }
+
+        $data = $request->validate($rules);
+
+        $weekly = [];
+
+        foreach (self::WEEK_DAYS as $day) {
+            $weekly[$day] = $this->normalizeHours(
+                $data['weekly_hours'][$day] ?? []
+            );
+        }
+
+        $first = $weekly['T2'];
+
+        $allSame = $first !== [] && collect($weekly)->every(
+            fn ($hours) => $hours === $first
+        );
 
         $stylist->update([
-            'available_hours' =>
-                $this->normalizeHours($data['available_hours'])
+            'available_hours' => $allSame ? $first : $weekly
         ]);
 
+        // Đếm lịch sắp tới của stylist nằm ngoài lịch làm việc mới
+        $today = now(self::TIMEZONE)->toDateString();
+
+        $affected = Booking::where('stylist_id', $stylist->id)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereDate('booking_date', '>=', $today)
+            ->get()
+            ->filter(function ($booking) use ($weekly) {
+                $day = self::DAY_BY_NUMBER[$booking->booking_date->dayOfWeek];
+
+                return !in_array(
+                    substr((string) $booking->start_time, 0, 5),
+                    $weekly[$day],
+                    true
+                );
+            })
+            ->count();
+
         return response()->json([
-            'message' => 'Đã lưu khung giờ làm việc.',
-            'stylist' => $stylist->fresh()
+            'message' => 'Đã lưu lịch làm việc.',
+            'stylist' => $stylist->fresh(),
+            'affected_bookings' => $affected
         ]);
     }
 
@@ -764,6 +843,104 @@ class SalonOwnerController extends Controller
                 'message' => 'Đã cập nhật hồ sơ ứng tuyển.',
                 'application' => $application->fresh('user:id,full_name,email,phone')
             ]);
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // MY16: Tạo lịch hẹn cho ứng viên đã được duyệt
+    // Dùng lại BookingController::store để giữ nguyên mọi quy tắc:
+    // giờ mở cửa, lịch làm việc stylist, chống trùng lịch, giá dịch vụ.
+    // Lịch tạo ra thuộc về tài khoản ứng viên (Customer) ở trạng thái
+    // pending, ứng viên tự chọn cách thanh toán như mọi lịch khác.
+    // ------------------------------------------------------------------
+    public function createBookingFromApplication(Request $request, $id)
+    {
+        $data = $request->validate([
+            'stylist_id' => 'required|integer',
+            'service_ids' => 'required|array|min:1|max:20',
+            'service_ids.*' => 'required|integer|distinct',
+            'booking_date' => 'required|date_format:Y-m-d',
+            'start_time' => 'required|date_format:H:i',
+            'note' => 'nullable|string|max:500'
+        ]);
+
+        $salonIds = $this->ownedSalonIds($request);
+
+        return DB::transaction(function () use ($salonIds, $id, $data) {
+
+            $application = HairModelApplication::with(['hairModel', 'user'])
+                ->whereHas(
+                    'hairModel',
+                    fn ($q) => $q->whereIn('salon_id', $salonIds)
+                )
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($application->status !== 'approved') {
+                return response()->json([
+                    'message' => 'Chỉ tạo lịch cho hồ sơ đã được duyệt.'
+                ], 422);
+            }
+
+            if ($application->booking_id !== null) {
+                return response()->json([
+                    'message' => 'Hồ sơ này đã có lịch hẹn #'
+                        . $application->booking_id . '.'
+                ], 422);
+            }
+
+            $applicant = $application->user;
+
+            if (
+                !$applicant
+                || $applicant->role !== 'customer'
+                || $applicant->status !== 'active'
+            ) {
+                return response()->json([
+                    'message' => 'Tài khoản ứng viên không còn hợp lệ.'
+                ], 422);
+            }
+
+            $note = 'Lịch mẫu tóc: ' . $application->hairModel->title
+                . ' (hồ sơ #' . $application->id . ')';
+
+            if (!empty($data['note'])) {
+                $note .= ' - ' . trim($data['note']);
+            }
+
+            // Gọi lại nghiệp vụ đặt lịch chung với tư cách ứng viên
+            $inner = Request::create('/booking', 'POST', [
+                'salon_id' => $application->hairModel->salon_id,
+                'stylist_id' => $data['stylist_id'],
+                'service_ids' => $data['service_ids'],
+                'booking_date' => $data['booking_date'],
+                'start_time' => $data['start_time'],
+                'customer_note' => $note
+            ]);
+
+            $inner->headers->set('Accept', 'application/json');
+            $inner->setUserResolver(fn () => $applicant);
+
+            // Lỗi nghiệp vụ (trùng lịch, ngoài giờ...) được ném ra
+            // dưới dạng ValidationException và trả về 422 cho Owner.
+            $response = app(BookingController::class)->store($inner);
+
+            $payload = $response->getData(true);
+            $bookingId = $payload['booking']['id'] ?? null;
+
+            if ($bookingId === null) {
+                return response()->json([
+                    'message' => 'Không tạo được lịch hẹn. Vui lòng thử lại.'
+                ], 500);
+            }
+
+            $application->forceFill(['booking_id' => $bookingId])->save();
+
+            return response()->json([
+                'message' => 'Đã tạo lịch hẹn cho ứng viên. Ứng viên cần chọn '
+                    . 'cách thanh toán trong thời gian giữ chỗ.',
+                'booking' => $payload['booking']
+            ], 201);
         });
     }
 }
