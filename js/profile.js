@@ -406,6 +406,70 @@
         ).join(", ") || "Chưa có";
     }
 
+    // NG28 - Kiem tra dieu kien huy lich
+    function canCancelBooking(booking) {
+        if (!booking) return false;
+
+        if (!["pending", "confirmed"].includes(booking.status)) {
+            return false;
+        }
+
+        // Khong cho huy neu thieu du lieu thanh toan.
+        if (!Array.isArray(booking.payments)) {
+            return false;
+        }
+
+        return booking.payments.every(payment => {
+            if (payment.status === "paid" || payment.paid_at != null) {
+                return false;
+            }
+
+            if (
+                payment.method === "cash" &&
+                payment.status === "pending"
+            ) {
+                return true;
+            }
+
+            if (
+                ["cash", "vnpay"].includes(payment.method) &&
+                ["failed", "cancelled", "expired"].includes(payment.status)
+            ) {
+                return true;
+            }
+
+            return false;
+        });
+    }
+
+    function cancellationMessage(booking) {
+        if (!["pending", "confirmed"].includes(booking.status)) {
+            return "";
+        }
+
+        if (!Array.isArray(booking.payments)) {
+            return "Chưa có đủ dữ liệu để kiểm tra điều kiện hủy lịch.";
+        }
+
+        if (booking.payments.some(payment =>
+            payment.status === "paid" || payment.paid_at != null
+        )) {
+            return "Lịch hẹn đã thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.";
+        }
+
+        if (booking.payments.some(payment =>
+            payment.method === "vnpay" &&
+            payment.status === "pending"
+        )) {
+            return "Giao dịch VNPAY đang chờ đối soát. Chưa thể hủy lịch.";
+        }
+
+        if (!canCancelBooking(booking)) {
+            return "Trạng thái thanh toán hiện tại chưa cho phép hủy lịch.";
+        }
+
+        return "";
+    }
     function paymentText(booking) {
         if (!Array.isArray(booking.payments)) {
             return "Chưa có dữ liệu thanh toán";
@@ -652,22 +716,13 @@
             });
 
             body.append(dl);
+            // NG28 - Dong bo dieu kien huy voi backend.
+            const canCancel = canCancelBooking(booking);
 
-            // Backend se kiem tra dieu kien huy.
-            // Neu co Payment thi khong tu huy.
+            $("dialog-cancel-booking").hidden = !canCancel;
 
-            const canCancel =
-                ["pending", "confirmed"]
-                    .includes(booking.status) &&
-                (
-                    !Array.isArray(booking.payments) ||
-                    booking.payments.length === 0
-                );
-
-            $("dialog-cancel-booking").hidden =
-                !canCancel;
-
-            $("dialog-message").textContent = "";
+            $("dialog-message").textContent =
+                cancellationMessage(booking);
 
             renderReview(booking, body);
 
@@ -729,17 +784,15 @@
                 return;
             }
 
-            if (
-                Array.isArray(booking.payments) &&
-                booking.payments.length
-            ) {
+
+            // NG28 - Kiem tra lai truoc khi gui API.
+            if (!canCancelBooking(booking)) {
                 $("dialog-message").textContent =
-                    "Lịch đã phát sinh thanh toán. " +
-                    "Vui lòng liên hệ hỗ trợ.";
+                    cancellationMessage(booking) ||
+                    "Lịch hẹn hiện không thể hủy.";
 
                 return;
             }
-
             const agreed = confirm(
                 "Bạn có chắc chắn muốn hủy lịch này?"
             );
