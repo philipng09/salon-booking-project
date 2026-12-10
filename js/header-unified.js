@@ -88,6 +88,55 @@
                 ".sb-profile-name"
             );
 
+             // NG32 - Render real avatar
+            const avatar = link.querySelector(".sb-profile-avatar");
+            let avatarUrl = "";
+
+            try {
+                if (user.avatar_url) {
+                    const parsed = new URL(
+                        user.avatar_url,
+                        location.origin
+                    );
+
+                    if (
+                        parsed.origin === location.origin &&
+                        ["http:", "https:"].includes(parsed.protocol) &&
+                        parsed.pathname.startsWith("/storage/avatars/")
+                    ) {
+                        avatarUrl = parsed.href;
+                    }
+                }
+            } catch (_) {}
+
+            if (
+                avatar &&
+                avatar.dataset.avatarUrl !== avatarUrl
+            ) {
+                avatar.dataset.avatarUrl = avatarUrl;
+
+                if (avatarUrl) {
+                    const image = document.createElement("img");
+
+                    image.alt = "";
+                    image.className = "sb-header-avatar-image";
+
+                    image.addEventListener("error", () => {
+                        if (
+                            avatar.dataset.avatarUrl === avatarUrl &&
+                            avatar.contains(image)
+                        ) {
+                            avatar.innerHTML = icon;
+                        }
+                    }, { once: true });
+
+                    avatar.replaceChildren(image);
+                    image.src = avatarUrl;
+                } else {
+                    avatar.innerHTML = icon;
+                }
+            }
+
             const fullName =
                 user.fullName || "Khách hàng";
 
