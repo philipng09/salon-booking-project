@@ -118,13 +118,19 @@ Route::post(
 | TH05, TH13 - Chỉ Customer được truy cập
 */
 
+// Khách vãng lai được xem giờ còn trống; API không tiết lộ thông tin người đã đặt.
+Route::get(
+    '/booking/available-slots',
+    [BookingSupportController::class, 'availableSlots']
+)->name('booking.available-slots');
+
 Route::middleware(['auth', 'role:customer'])
     ->group(function () {
-            // HV - Kiểm tra khung giờ còn trống
+        // Danh sách voucher còn hiệu lực theo salon và voucher toàn hệ thống.
         Route::get(
-            '/booking/available-slots',
-            [BookingSupportController::class, 'availableSlots']
-        )->name('booking.available-slots');
+            '/booking/available-vouchers',
+            [BookingSupportController::class, 'availableVouchers']
+        )->name('booking.available-vouchers');
 
         // HV - Xem trước giá trị voucher
         Route::post(

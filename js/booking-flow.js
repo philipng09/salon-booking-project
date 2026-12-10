@@ -306,18 +306,16 @@
     await refreshSlots();
   }
 
-  function ensureVoucherInput() {
-    const current = $('bk-voucher-select');
-    if (!current || current.tagName === 'INPUT') return current;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.id = 'bk-voucher-select';
-    input.name = 'voucher_code';
-    input.maxLength = 30;
-    input.placeholder = 'Nhập mã voucher của salon';
-    input.autocomplete = 'off';
-    current.replaceWith(input);
-    return input;
+  function voucherOptionLabel(voucher) {
+    const discount = voucher.discount_type === 'percent'
+      ? `Giảm ${Number(voucher.discount_value).toLocaleString('vi-VN')}%${voucher.max_discount
+          ? ` (tối đa ${money(voucher.max_discount)})`
+          : ''}`
+      : `Giảm ${money(voucher.discount_value)}`;
+    const minimum = Number(voucher.min_order_value || 0) > 0
+      ? ` · Đơn từ ${money(voucher.min_order_value)}`
+      : '';
+    return `${voucher.name} · ${voucher.code} — ${discount}${minimum}`;
   }
 
   async function initCustomer() {
@@ -327,7 +325,7 @@
     const draft = draftData();
     if (!draft?.salonId || !draft.serviceIds.length || !draft.stylistId || !draft.date || !draft.time) {
       form.hidden = true;
-      setError('booking-gate', 'Bản nháp đặt lịch chưa đầy đủ. Vui lòng chọn lại dịch vụ, chuyên viên, ngày và giờ.');
+      setError('booking-gate', 'Thông tin đặt lịch chưa đầy đủ. Vui lòng quay lại chọn dịch vụ, chuyên viên, ngày và giờ.');
       return;
     }
 
@@ -349,7 +347,7 @@
     const services = salon.servicesList.filter(service => draft.serviceIds.includes(String(service.id)));
     if (services.length !== draft.serviceIds.length) {
       form.hidden = true;
-      setError('booking-gate', 'Một hoặc nhiều dịch vụ đã ngừng tồn tại. Vui lòng quay lại chọn dịch vụ.');
+      setError('booking-gate', 'Một hoặc nhiều dịch vụ không còn khả dụng. Vui lòng quay lại chọn dịch vụ.');
       return;
     }
 
@@ -365,16 +363,14 @@
       if (link) link.href = `booking-select.html?salonId=${encodeURIComponent(salon.id)}`;
     });
 
-    const voucherInput = ensureVoucherInput();
-    let voucherPreview = null;
-    const applyButton = document.createElement('button');
-    applyButton.type = 'button';
-    applyButton.id = 'bk-voucher-apply';
-    applyButton.className = 'booking-btn secondary';
-    applyButton.textContent = 'Áp dụng voucher';
-    voucherInput?.insertAdjacentElement('afterend', applyButton);
-
+    const voucherSelect = $('bk-voucher-select');
     const paymentSelect = $('bk-payment-method');
+    const savedContact = read(CONTACT_KEY) || {};
+    let voucherPreview = null;
+    let voucherPreviewCode = '';
+    let voucherRequestSequence = 0;
+    let availableVouchers = [];
+
     if (paymentSelect) {
       const legacy = paymentSelect.querySelector('option[value="payos"]');
       if (legacy) {
@@ -382,64 +378,144 @@
         legacy.textContent = 'VNPAY Sandbox (thanh toán trực tuyến)';
       }
       const holdHint = $('bk-hold-hint');
-      if (holdHint) holdHint.textContent = 'VNPAY Sandbox giữ slot theo thời hạn expires_at do máy chủ trả về. Tiền mặt chưa được ghi nhận là đã thu.';
+      if (holdHint) holdHint.textContent = 'VNPAY Sandbox giữ slot theo thời hạn do máy chủ trả về. Tiền mặt được thanh toán trực tiếp tại salon.';
     }
 
-    const context = () => ({ salon, services, appointment: draft });
-    const applyVoucher = async () => {
+    async function loadVoucherOptions() {
+      if (!voucherSelect) return;
+      voucherSelect.disabled = true;
+      voucherSelect.replaceChildren(new Option('-- Không áp dụng voucher --', ''));
+      setText('bk-voucher-hint', 'Đang tải voucher còn hiệu lực của salon...');
+
+      try {
+        const response = await API.get('/booking/available-vouchers', {
+          salon_id: salon.id,
+          service_ids: draft.serviceIds.map(Number)
+        });
+        availableVouchers = Array.isArray(response?.available_vouchers)
+          ? response.available_vouchers
+          : [];
+
+        const fragment = document.createDocumentFragment();
+        availableVouchers.forEach(voucher => {
+          const option = new Option(voucherOptionLabel(voucher), voucher.code);
+          option.disabled = !voucher.can_apply;
+          if (!voucher.can_apply && voucher.reason) option.title = voucher.reason;
+          fragment.append(option);
+        });
+        voucherSelect.append(fragment);
+        voucherSelect.disabled = false;
+        setText('bk-voucher-hint', availableVouchers.length
+          ? 'Chọn voucher phù hợp để xem mức giảm được áp dụng.'
+          : 'Salon hiện chưa có voucher còn hiệu lực.');
+      } catch (error) {
+        availableVouchers = [];
+        voucherSelect.disabled = false;
+        setText('bk-voucher-hint', error.message || 'Không tải được danh sách voucher. Bạn vẫn có thể tiếp tục không dùng voucher.');
+      }
+    }
+
+    async function applyVoucher() {
+      const requestId = ++voucherRequestSequence;
+      const code = String(voucherSelect?.value || '').trim().toUpperCase();
       setError('bk-customer-error', '');
-      const code = String(voucherInput?.value || '').trim();
+
       if (!code) {
         voucherPreview = null;
-        setText('bk-voucher-hint', 'Không áp dụng voucher.');
+        voucherPreviewCode = '';
+        setText('bk-voucher-hint', availableVouchers.length
+          ? 'Bạn chưa áp dụng voucher.'
+          : 'Không áp dụng voucher.');
         makeSummary(salon, services, draft, null, {
+          ...savedContact,
+          voucher_code: '',
           payment_method: paymentSelect?.value || 'cash'
         });
         return true;
       }
-      applyButton.disabled = true;
+
+      const offer = availableVouchers.find(item => String(item.code).toUpperCase() === code);
+      if (!offer || !offer.can_apply) {
+        voucherPreview = null;
+        voucherPreviewCode = '';
+        const reason = offer?.reason || 'Voucher không còn khả dụng cho đơn hàng này.';
+        setText('bk-voucher-hint', reason);
+        setError('bk-customer-error', reason);
+        makeSummary(salon, services, draft, null, {
+          ...savedContact,
+          voucher_code: '',
+          payment_method: paymentSelect?.value || 'cash'
+        });
+        return false;
+      }
+
+      setText('bk-voucher-hint', 'Đang kiểm tra điều kiện voucher...');
       try {
         const response = await API.post('/booking/voucher-preview', {
           salon_id: salon.id,
           service_ids: draft.serviceIds.map(Number),
           voucher_code: code
         });
+        if (requestId !== voucherRequestSequence) return false;
+
         voucherPreview = response?.pricing || null;
-        setText('bk-voucher-hint', voucherPreview
-          ? `Đã áp dụng ${response.voucher_code}: giảm ${money(voucherPreview.discount_amount)}.`
-          : 'Không nhận được kết quả kiểm tra voucher.');
+        voucherPreviewCode = voucherPreview
+          ? String(response.voucher_code || '').toUpperCase()
+          : '';
+        if (!voucherPreview || voucherPreview.final_price === undefined) {
+          throw new Error('Máy chủ chưa trả về kết quả áp dụng voucher.');
+        }
+
+        setText('bk-voucher-hint',
+          `Đã áp dụng ${response.voucher_code}: giảm ${money(voucherPreview.discount_amount)}.`);
         makeSummary(salon, services, draft, voucherPreview, {
+          ...savedContact,
           voucher_code: response.voucher_code,
           payment_method: paymentSelect?.value || 'cash'
         });
-        return Boolean(voucherPreview);
+        return true;
       } catch (error) {
+        if (requestId !== voucherRequestSequence) return false;
         voucherPreview = null;
+        voucherPreviewCode = '';
+        setText('bk-voucher-hint', 'Không áp dụng được voucher này.');
         setError('bk-customer-error', error.message || 'Voucher không hợp lệ.');
-        setText('bk-voucher-hint', 'Không áp dụng được voucher.');
+        makeSummary(salon, services, draft, null, {
+          ...savedContact,
+          voucher_code: '',
+          payment_method: paymentSelect?.value || 'cash'
+        });
         return false;
-      } finally {
-        applyButton.disabled = false;
       }
-    };
-
-    applyButton.addEventListener('click', applyVoucher);
-    voucherInput?.addEventListener('input', () => {
-      voucherPreview = null;
-      setText('bk-voucher-hint', 'Mã voucher đã thay đổi. Nhấn Áp dụng để kiểm tra lại.');
-    });
-    voucherInput?.addEventListener('keydown', event => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        applyVoucher();
-      }
-    });
-    if (read(CONTACT_KEY)?.voucher_code) {
-      voucherInput.value = read(CONTACT_KEY).voucher_code;
-      await applyVoucher();
     }
 
+    await loadVoucherOptions();
+
+    if (voucherSelect) {
+      const savedCode = String(savedContact.voucher_code || '').toUpperCase();
+      const savedOffer = availableVouchers.find(item =>
+        String(item.code).toUpperCase() === savedCode && item.can_apply
+      );
+      if (savedOffer) {
+        voucherSelect.value = savedOffer.code;
+        await applyVoucher();
+      } else if (savedCode) {
+        setText('bk-voucher-hint', 'Voucher đã chọn trước đó không còn khả dụng. Vui lòng chọn voucher khác.');
+      }
+      voucherSelect.addEventListener('change', applyVoucher);
+    }
+
+    paymentSelect?.addEventListener('change', () => {
+      makeSummary(salon, services, draft, voucherPreview, {
+        ...savedContact,
+        voucher_code: voucherPreviewCode,
+        payment_method: paymentSelect.value || 'cash'
+      });
+    });
+
     makeSummary(salon, services, draft, voucherPreview, {
+      ...savedContact,
+      voucher_code: voucherPreviewCode,
       payment_method: paymentSelect?.value || 'cash'
     });
 
@@ -447,13 +523,21 @@
       event.preventDefault();
       setError('bk-customer-error', '');
       if (!form.reportValidity()) return;
+
       const note = $('bk-customer-note')?.value.trim() || '';
-      if (note.length > 2000) return setError('bk-customer-error', 'Ghi chú tối đa 2.000 ký tự.');
-      const code = String(voucherInput?.value || '').trim();
-      if (code && (!voucherPreview || voucherPreview.final_price === undefined)) {
-        const ok = await applyVoucher();
-        if (!ok) return;
+      if (note.length > 2000) {
+        return setError('bk-customer-error', 'Ghi chú tối đa 2.000 ký tự.');
       }
+
+      const code = String(voucherSelect?.value || '').trim().toUpperCase();
+      if (code) {
+        const valid = await applyVoucher();
+        if (!valid || voucherPreviewCode !== code) return;
+      } else {
+        voucherPreview = null;
+        voucherPreviewCode = '';
+      }
+
       const method = paymentSelect?.value === 'vnpay' ? 'vnpay' : 'cash';
       const contact = {
         name: $('bk-customer-name')?.value.trim() || user.full_name || '',

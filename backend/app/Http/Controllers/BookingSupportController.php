@@ -233,8 +233,13 @@ class BookingSupportController extends Controller
                     'confirmed',
                 ])
                 ->where(function ($query) use ($stylist, $request) {
-                    $query->where('stylist_id', $stylist->id)
-                        ->orWhere('user_id', $request->user()->id);
+                    // Stylist conflicts apply to every visitor. A signed-in customer
+                    // must also not overlap their own booking at another salon.
+                    $query->where('stylist_id', $stylist->id);
+
+                    if ($request->user()) {
+                        $query->orWhere('user_id', $request->user()->id);
+                    }
                 })
                 ->where(function ($query) use ($now) {
                     $query->where('status', 'confirmed')
@@ -274,6 +279,105 @@ class BookingSupportController extends Controller
             'date' => $data['date'],
             'duration_minutes' => $duration,
             'available_slots' => $availableSlots,
+        ]);
+    }
+
+    /**
+     * GET /booking/available-vouchers
+     *
+     * Return active salon-specific and platform-wide vouchers for the selected
+     * services. Offers that miss the minimum order value remain visible but
+     * are marked as non-applicable so the customer can see their conditions.
+     */
+    public function availableVouchers(Request $request)
+    {
+        $serviceIds = $request->query('service_ids', []);
+
+        // js/api.js serializes query arrays as comma-separated values.
+        if (is_string($serviceIds)) {
+            $serviceIds = array_values(array_filter(
+                array_map('trim', explode(',', $serviceIds)),
+                static fn ($value) => $value !== ''
+            ));
+        }
+
+        $data = validator([
+            'salon_id' => $request->query('salon_id'),
+            'service_ids' => $serviceIds,
+        ], [
+            'salon_id' => 'required|integer|exists:salons,id',
+            'service_ids' => 'required|array|min:1|max:20',
+            'service_ids.*' => 'required|integer|distinct|exists:services,id',
+        ])->validate();
+
+        $salon = Salon::query()
+            ->where('status', 'active')
+            ->findOrFail($data['salon_id']);
+
+        $services = Service::query()
+            ->where('salon_id', $salon->id)
+            ->whereIn('id', $data['service_ids'])
+            ->get();
+
+        if ($services->count() !== count($data['service_ids'])) {
+            throw ValidationException::withMessages([
+                'service_ids' => 'Có dịch vụ không thuộc salon đã chọn hoặc không còn tồn tại.',
+            ]);
+        }
+
+        $orderTotal = (float) $services->sum('price');
+        $now = now();
+
+        $vouchers = Voucher::query()
+            ->where('status', 'active')
+            ->whereNotNull('starts_at')
+            ->where('starts_at', '<=', $now)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '>', $now)
+            ->where(function ($query) use ($salon) {
+                $query->whereNull('salon_id')
+                    ->orWhere('salon_id', $salon->id);
+            })
+            ->where(function ($query) {
+                $query->whereNull('usage_limit')
+                    ->orWhereColumn('used_count', '<', 'usage_limit');
+            })
+            ->orderBy('expires_at')
+            ->get();
+
+        $offers = $vouchers->map(function (Voucher $voucher) use ($orderTotal) {
+            $minimum = (float) $voucher->min_order_value;
+            $canApply = $orderTotal >= $minimum;
+            $discount = $canApply
+                ? $voucher->calculateDiscount($orderTotal)
+                : null;
+
+            return [
+                'id' => $voucher->id,
+                'code' => $voucher->code,
+                'name' => $voucher->name,
+                'discount_type' => $voucher->discount_type,
+                'discount_value' => (float) $voucher->discount_value,
+                'max_discount' => $voucher->max_discount !== null
+                    ? (float) $voucher->max_discount
+                    : null,
+                'min_order_value' => $minimum,
+                'expires_at' => $voucher->expires_at?->toIso8601String(),
+                'can_apply' => $canApply,
+                'reason' => $canApply
+                    ? null
+                    : 'Đơn hàng tối thiểu ' . number_format($minimum, 0, ',', '.') . ' ₫.',
+                'discount_amount' => $discount,
+                'final_price' => $canApply
+                    ? $voucher->calculateFinalPrice($orderTotal)
+                    : null,
+            ];
+        })->values();
+
+        return response()->json([
+            'salon_id' => $salon->id,
+            'original_price' => $orderTotal,
+            'available_vouchers' => $offers,
         ]);
     }
 
