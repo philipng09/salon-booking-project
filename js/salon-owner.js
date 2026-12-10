@@ -952,14 +952,14 @@
   });
 
   // ---------- Khởi động ----------
-  $("demo-owner-login").onclick = () => location.replace("/auth.html");
+  $("demo-owner-login").onclick = () => location.replace(location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html");
 
   $("logout").onclick = async () => {
     if (!confirm("Bạn muốn đăng xuất?")) return;
     try { await API.post("/logout", {}); } catch (error) { /* vẫn chuyển về trang đăng nhập */ }
     localStorage.removeItem("currentUser");
     sessionStorage.removeItem("salonbook_auth_return");
-    location.replace("/auth.html");
+    location.replace(location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html");
   };
 
   ["sidebar-logo-link", "header-logo-link"].forEach(id => {
@@ -973,7 +973,7 @@
 
   try {
     const me = await API.get("/auth/me");
-    if (!me || !me.authenticated || !me.user) { location.replace("/auth.html"); return; }
+    if (!me || !me.authenticated || !me.user) { location.replace(location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html"); return; }
     if (me.user.role !== "salon_owner" || me.user.status !== "active") { location.replace("/index.html"); return; }
     state.user = me.user;
     await loadDashboard();
