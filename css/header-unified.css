@@ -156,3 +156,25 @@
     outline: 2px solid #ffc501;
     outline-offset: 2px;
 }
+
+/* NG30 - Simplify customer account header */
+.site-header #auth-action-container:has(.sb-profile-link):not(:has(.auth-owner-link, .sb-header-manage-link)) .auth-logout,
+.site-header #auth-action-container:has(.sb-profile-link):not(:has(.auth-owner-link, .sb-header-manage-link)) .sb-header-logout-btn {
+    display: none !important;
+}
+
+.site-header #auth-action-container:has(.sb-profile-link) .auth-header-actions {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.site-header #auth-action-container .sb-profile-link {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.site-header #auth-action-container .sb-profile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
