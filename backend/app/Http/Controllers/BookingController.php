@@ -524,12 +524,62 @@ class BookingController extends Controller
                     'message' => 'Chỉ được hủy lịch trước giờ hẹn tối thiểu 2 giờ.',
                 ], 422);
             }
+            // NG28: Khóa Payment sau khi đã khóa Booking.
+            $payments = $booking->payments()
+                ->lockForUpdate()
+                ->get();
 
-            // Tạm chặn hủy nếu đã có giao dịch
-            if ($booking->payments()->exists()) {
+            // Kiểm tra toàn bộ giao dịch trước khi thay đổi dữ liệu.
+            foreach ($payments as $payment) {
+                if ($payment->status === 'paid' || $payment->paid_at !== null) {
+                    return response()->json([
+                        'message' => 'Lịch hẹn đã thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.',
+                    ], 422);
+                }
+
+                if (
+                    $payment->method === 'cash' &&
+                    $payment->status === 'pending'
+                ) {
+                    continue;
+                }
+
+                if (
+                    in_array($payment->method, ['cash', 'vnpay'], true) &&
+                    in_array($payment->status, [
+                        'failed',
+                        'cancelled',
+                        'expired',
+                    ], true)
+                ) {
+                    continue;
+                }
+
+                if (
+                    $payment->method === 'vnpay' &&
+                    $payment->status === 'pending'
+                ) {
+                    return response()->json([
+                        'message' => 'Giao dịch VNPAY đang chờ đối soát. Chưa thể hủy lịch.',
+                    ], 422);
+                }
+
                 return response()->json([
-                    'message' => 'Lịch hẹn đã phát sinh giao dịch thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.',
+                    'message' => 'Trạng thái thanh toán chưa cho phép hủy lịch.',
                 ], 422);
+            }
+
+            // Chỉ hủy giao dịch tiền mặt chưa thu.
+            foreach ($payments as $payment) {
+                if (
+                    $payment->method === 'cash' &&
+                    $payment->status === 'pending'
+                ) {
+                    $payment->update([
+                        'status' => 'cancelled',
+                        'expires_at' => null,
+                    ]);
+                }
             }
 
             // Hoàn lại lượt sử dụng voucher
