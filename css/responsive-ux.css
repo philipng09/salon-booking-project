@@ -368,3 +368,140 @@ img {
   .site-header .nav-shell .header-search-box { display: none !important; }
   .site-header .main-nav { gap: clamp(14px, 2vw, 28px); }
 }
+
+/* =========================================
+   NG30 - RESPONSIVE HEADER & SEARCH
+   ========================================= */
+
+/* Desktop / Laptop */
+@media (min-width: 761px) {
+  .site-header .nav-shell .header-search-box,
+  .site-header .nav-shell .profile-header-search,
+  .site-header .nav-shell .sb-fg-search {
+    display: inline-flex !important;
+    align-items: center;
+    flex: 0 1 200px;
+    width: clamp(110px, 14vw, 200px) !important;
+    min-width: 110px !important;
+    max-width: 200px !important;
+    box-sizing: border-box;
+  }
+
+  .site-header .nav-shell .header-search-box input,
+  .site-header .nav-shell .profile-header-search input {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1;
+  }
+
+  .site-header .nav-shell .nav-actions {
+    gap: clamp(6px, 1vw, 14px);
+    min-width: 0;
+  }
+
+  .site-header .nav-shell .search-icon {
+    flex-shrink: 0;
+  }
+}
+
+/* Small laptop / Tablet */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .site-header .nav-shell {
+    gap: 10px !important;
+  }
+
+  .site-header .nav-shell .header-search-box,
+  .site-header .nav-shell .profile-header-search,
+  .site-header .nav-shell .sb-fg-search {
+    width: 120px !important;
+    min-width: 110px !important;
+    max-width: 140px !important;
+    padding: 6px 10px;
+  }
+
+  .site-header .nav-shell .nav-actions {
+    gap: 8px;
+  }
+
+  .site-header .main-nav {
+    gap: 12px;
+  }
+}
+
+/* Mobile: separate search row */
+@media (max-width: 760px) {
+  .site-header .nav-shell:has(.header-search-box),
+  .site-header .nav-shell:has(.profile-header-search),
+  .site-header .nav-shell:has(.sb-fg-search) {
+    height: auto !important;
+    min-height: 68px;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding-block: 8px;
+    position: relative;
+  }
+
+  .site-header .nav-shell:has(.header-search-box) .nav-actions,
+  .site-header .nav-shell:has(.profile-header-search) .nav-actions,
+  .site-header .nav-shell:has(.sb-fg-search) .nav-actions {
+    display: flex !important;
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .site-header .nav-shell .header-search-box,
+  .site-header .nav-shell .profile-header-search,
+  .site-header .nav-shell .sb-fg-search {
+    display: flex !important;
+    flex: 1 1 100%;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 40px;
+    box-sizing: border-box;
+  }
+
+  .site-header .nav-shell .header-search-box input,
+  .site-header .nav-shell .profile-header-search input {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1;
+    font-size: 16px;
+  }
+
+  .site-header .nav-shell .main-nav {
+    top: 100% !important;
+    z-index: 60;
+  }
+
+  .site-header .nav-shell .brand {
+    flex-shrink: 0;
+  }
+
+  .site-header .nav-shell .nav-toggle {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .profile-dialog {
+    max-width: calc(100vw - 24px);
+    max-height: 85dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+
+  .profile-dialog .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .profile-dialog .dialog-actions button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
