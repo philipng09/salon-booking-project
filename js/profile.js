@@ -22,7 +22,7 @@
     const signedIn = await auth.refreshSession();
 
     if (!signedIn) {
-        location.replace("/auth.html?next=profile.html");
+        location.replace((location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html?next=profile.html" : "/auth.html?next=profile.html"));
         return;
     }
 
@@ -1147,7 +1147,7 @@
         "salonbook:unauthorized",
         () => {
             location.replace(
-                "/auth.html?next=profile.html"
+                (location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html?next=profile.html" : "/auth.html?next=profile.html")
             );
         }
     );
