@@ -505,3 +505,74 @@ img {
     white-space: normal;
   }
 }
+
+/* NG30 - Fix remaining header overflow */
+
+/* Tablet and small laptop */
+@media (min-width: 901px) and (max-width: 1150px) {
+  .site-header .nav-shell {
+    gap: 8px !important;
+  }
+
+  .site-header .nav-shell .main-nav {
+    gap: 10px !important;
+  }
+
+  .site-header .nav-shell .nav-actions {
+    gap: 6px !important;
+    min-width: 0;
+  }
+
+  .site-header .nav-shell .btn-top {
+    padding: 10px 12px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  .site-header .nav-shell .header-search-box {
+    flex: 0 1 120px !important;
+    min-width: 100px !important;
+    max-width: 120px !important;
+  }
+}
+
+/* Mobile header */
+@media (max-width: 760px) {
+  .site-header .nav-shell {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .site-header .nav-shell .nav-actions {
+    flex-wrap: wrap !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+
+  .site-header .nav-shell #auth-action-container {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+  }
+
+  .site-header .nav-shell .btn-top {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 9px 12px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
+    white-space: normal !important;
+    box-sizing: border-box;
+  }
+
+  .site-header .nav-shell .header-search-box {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+}
