@@ -581,13 +581,13 @@
   }
 
   function bookingStatusLabel(status) {
-    return ({
-      pending: 'Đang chờ xử lý',
-      confirmed: 'Đã xác nhận',
-      completed: 'Hoàn thành',
-      cancelled: 'Đã hủy'
-    })[status] || status || 'Chưa rõ';
-  }
+  return ({
+    pending: 'Đang chờ xử lý',
+    confirmed: 'Đã xác nhận',
+    completed: 'Hoàn thành',
+    cancelled: 'Đã hủy'
+  })[status] || status || 'Chưa rõ';
+}
   function paymentStatusLabel(status) {
     return ({
       pending: 'Chờ thanh toán',
@@ -597,118 +597,203 @@
       expired: 'Hết hạn'
     })[status] || status || 'Chưa có Payment';
   }
-
   async function initResult() {
     if (!$('bk-result-code')) return;
-    if (!requireApi()) return;
+    if (!requireApi())
+      return;
     const params = new URLSearchParams(location.search);
     const saved = read(RESULT_KEY) || {};
     const bookingId = params.get('booking_id') || saved.booking_id;
     if (!bookingId) {
       setText('bk-result-code', 'Không tìm thấy mã Booking');
-      setError('booking-gate', 'Thiếu booking_id. Vui lòng mở lịch hẹn từ lịch sử đặt lịch.');
+      setError('booking-gate', 'Thiếu booking_id.');
       return;
     }
 
     setText('bk-result-code', `Booking #${bookingId}`);
-    let booking = null;
-    let lastError = null;
 
-    // VNPAY IPN is authoritative. Poll the customer-owned Booking for a short
-    // period after browser return instead of trusting vnp_ResponseCode in URL.
+    let countdownTimer = null;
+
+    function renderBooking(booking) {
+      const payments = Array.isArray(booking.payments)
+        ? booking.payments : [];
+
+      const payment = [...payments].sort(
+        (a, b) => Number(b.id) - Number(a.id)
+      )[0] || null;
+
+      const salon = booking.salon || {};
+      const stylist = booking.stylist || {};
+      const services = Array.isArray(booking.services)
+        ? booking.services : [];
+
+      setText('bk-result-salon',
+        salon.name || `Salon #${booking.salon_id}`);
+
+      setText('bk-result-service',
+        services.map(service => service.name).join(', ') || '—');
+
+      setText('bk-result-stylist', stylist.name || '—');
+
+      const date = typeof booking.booking_date === 'string'
+        ? booking.booking_date.slice(0, 10)
+        : booking.booking_date?.date || '';
+
+      setText('bk-result-date',
+        `${dateLabel(date)} · ${String(booking.start_time || '').slice(0, 5)}`);
+
+      setText('bk-result-total', money(booking.total_price));
+
+      setText('bk-result-voucher',
+        booking.voucher?.code || 'Không áp dụng');
+
+      const method = payment?.method || payment?.payment_method;
+
+      setText('bk-result-payment',
+        method === 'vnpay' ? 'VNPAY Sandbox'
+          : method === 'cash' ? 'Tiền mặt tại salon'
+          : 'Chưa xác định');
+
+      setText('bk-result-pay-status',
+        paymentStatusLabel(payment?.status));
+
+      setText('bk-result-status',
+        bookingStatusLabel(booking.status));
+
+      setText('bk-result-code',
+        `Booking #${booking.id} · ${bookingStatusLabel(booking.status)}`);
+
+      setText('bk-result-expires',
+        booking.expires_at
+          ? new Date(booking.expires_at).toLocaleString('vi-VN', {
+              timeZone: 'Asia/Ho_Chi_Minh'
+            })
+          : 'Không còn giữ chỗ thanh toán');
+
+      const pageTitle = document.querySelector(
+        '.booking-result-card h1'
+      );
+
+      if (pageTitle) {
+        pageTitle.textContent =
+          booking.status === 'cancelled'
+            ? 'Lịch hẹn đã bị hủy'
+            : booking.status === 'completed'
+              ? 'Lịch hẹn đã hoàn thành'
+              : booking.status === 'confirmed'
+                ? 'Lịch hẹn đã được xác nhận'
+                : 'Đã tạo yêu cầu đặt lịch';
+      }
+
+      const lead = document.querySelector(
+        '.booking-result-card .booking-lead'
+      );
+
+      if (lead) {
+        lead.textContent =
+          payment?.status === 'paid'
+            ? 'Thanh toán đã được hệ thống xác nhận.'
+            : method === 'cash' && payment?.status === 'pending'
+              ? 'Thanh toán tiền mặt tại salon.'
+              : payment?.status === 'pending'
+                ? 'Giao dịch đang chờ hệ thống xác nhận.'
+                : 'Trạng thái được cập nhật từ hệ thống SalonBook.';
+      }
+
+      const notice = document.querySelector(
+        '.booking-result-card .booking-notice'
+      );
+
+      if (notice) {
+        notice.textContent =
+          !payment && params.get('payment_error') === '1'
+            ? 'Booking đã được tạo nhưng chưa có Payment. Vui lòng kiểm tra lịch sử đặt lịch.'
+            : payment?.status === 'paid'
+              ? 'Hệ thống đã ghi nhận thanh toán.'
+              : booking.expires_at
+                ? 'Thời gian giữ slot được lấy trực tiếp từ máy chủ.'
+                : 'Theo dõi trạng thái trong lịch sử đặt lịch.';
+      }
+
+      if (countdownTimer !== null) {
+        window.clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+
+      document.getElementById('bk-result-countdown')?.remove();
+
+      if (
+        booking.expires_at &&
+        booking.status === 'pending' &&
+        payment?.status !== 'paid'
+      ) {
+        const target = Date.parse(booking.expires_at);
+
+        if (Number.isFinite(target) && notice) {
+          const countdown = document.createElement('p');
+          countdown.id = 'bk-result-countdown';
+          countdown.className = 'booking-notice';
+
+          notice.insertAdjacentElement('afterend', countdown);
+
+          const draw = () => {
+            const remaining = Math.max(0, target - Date.now());
+            const seconds = Math.floor(remaining / 1000);
+
+            countdown.textContent = remaining > 0
+              ? `Thời gian giữ slot còn lại: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+              : 'Đã hết thời gian giữ slot. Đang chờ hệ thống xử lý.';
+
+            if (remaining <= 0 && countdownTimer !== null) {
+              window.clearInterval(countdownTimer);
+              countdownTimer = null;
+            }
+          };
+
+          draw();
+
+          if (target > Date.now()) {
+            countdownTimer = window.setInterval(draw, 1000);
+          }
+        }
+      }
+
+      return payment;
+    }
+
+    // Hiển thị dữ liệu ngay sau request đầu tiên.
+    // Tiếp tục kiểm tra VNPAY ở phía sau.
     for (let attempt = 0; attempt < 10; attempt++) {
       try {
-        booking = await API.get(`/my-bookings/${encodeURIComponent(bookingId)}`);
-        const payments = Array.isArray(booking?.payments) ? booking.payments : [];
-        if (!payments.length || payments.some(payment => payment.status !== 'pending')) break;
+        const booking = await API.get(
+          `/my-bookings/${encodeURIComponent(bookingId)}`
+        );
+
+        const payment = renderBooking(booking);
+
+        if (
+          booking.status === 'cancelled' ||
+          booking.status === 'completed' ||
+          payment?.method !== 'vnpay' ||
+          payment?.status !== 'pending'
+        ) {
+          break;
+        }
+
       } catch (error) {
-        lastError = error;
         if (error.status === 401) {
           API.redirectToLogin();
           return;
         }
+
+        setError('booking-gate',
+          error.message || 'Không tải được thông tin lịch hẹn.');
+
         break;
       }
-      await wait(2500);
-    }
 
-    if (!booking) {
-      setError('booking-gate', lastError?.message || 'Không tải được trạng thái Booking từ máy chủ.');
-      return;
-    }
-
-    const payments = Array.isArray(booking.payments) ? booking.payments : [];
-    const payment = payments[0] || null;
-    const salon = booking.salon || {};
-    const stylist = booking.stylist || {};
-    const services = Array.isArray(booking.services) ? booking.services : [];
-
-    setText('bk-result-salon', salon.name || `Salon #${booking.salon_id}`);
-    setText('bk-result-service', services.map(service => service.name).join(', ') || '—');
-    setText('bk-result-stylist', stylist.name || '—');
-    const date = typeof booking.booking_date === 'string'
-      ? booking.booking_date.slice(0, 10)
-      : booking.booking_date?.date || '';
-    setText('bk-result-date', `${dateLabel(date)} · ${String(booking.start_time || '').slice(0, 5)}`);
-    setText('bk-result-total', money(booking.total_price));
-    setText('bk-result-voucher', booking.voucher?.code || saved.voucher_code || 'Không áp dụng');
-    const displayMethod = payment?.method || saved.payment_method || params.get('method');
-    setText('bk-result-payment', displayMethod === 'vnpay'
-      ? 'VNPAY Sandbox'
-      : displayMethod === 'cash' ? 'Tiền mặt tại salon' : 'Chưa xác định');
-    setText('bk-result-pay-status', paymentStatusLabel(payment?.status));
-    setText('bk-result-expires', booking.expires_at
-      ? new Date(booking.expires_at).toLocaleString('vi-VN')
-      : 'Không còn giữ chỗ thanh toán');
-    const statusNode = document.querySelector('#bk-result-code');
-    if (statusNode) statusNode.textContent = `Booking #${booking.id} · ${bookingStatusLabel(booking.status)}`;
-
-    const pageTitle = document.querySelector('.booking-result-card h1');
-    if (pageTitle) pageTitle.textContent = booking.status === 'cancelled'
-      ? 'Lịch hẹn đã bị hủy'
-      : booking.status === 'confirmed' || booking.status === 'completed'
-        ? 'Lịch hẹn đã được xác nhận'
-        : 'Đã tạo yêu cầu đặt lịch';
-
-    const lead = document.querySelector('.booking-result-card .booking-lead');
-    if (lead) {
-      lead.textContent = payment?.method === 'cash'
-        ? 'Yêu cầu đã được lưu trên hệ thống. Thanh toán tiền mặt vẫn ở trạng thái chờ cho đến khi salon xác nhận và thực sự thu tiền.'
-        : payment?.status === 'paid'
-          ? 'Thanh toán đã được hệ thống xác nhận. Trạng thái lịch hẹn được đọc trực tiếp từ máy chủ.'
-          : payment?.status === 'pending'
-            ? 'Giao dịch đang chờ hệ thống đối soát. Trang không tự xác nhận thanh toán chỉ dựa trên đường dẫn quay về.'
-            : 'Trạng thái hiện tại được đọc từ hệ thống SalonBook.';
-    }
-
-    const demoNotice = document.querySelector('.booking-result-card .booking-notice');
-    if (demoNotice) {
-      demoNotice.textContent = params.get('payment_error') === '1'
-        ? 'Booking đã được tạo nhưng API tạo Payment chưa hoàn tất. Không gửi lại Booking; hãy kiểm tra lịch sử và nhờ nhóm thanh toán đối soát.'
-        : booking.expires_at
-          ? 'Thời gian giữ slot lấy từ expires_at trên backend; tải lại trang không đặt lại bộ đếm.'
-          : 'Lịch hẹn không còn thời hạn giữ chỗ thanh toán. Theo dõi trạng thái trong lịch sử đặt lịch.';
-    }
-
-    if (booking.expires_at && booking.status === 'pending') {
-      const target = Date.parse(booking.expires_at);
-      if (Number.isFinite(target)) {
-        let countdown = document.getElementById('bk-result-countdown');
-        if (!countdown) {
-          countdown = document.createElement('p');
-          countdown.id = 'bk-result-countdown';
-          countdown.className = 'booking-notice';
-          demoNotice?.insertAdjacentElement('afterend', countdown);
-        }
-        const draw = () => {
-          const remaining = Math.max(0, target - Date.now());
-          const seconds = Math.floor(remaining / 1000);
-          countdown.textContent = remaining > 0
-            ? `Thời gian giữ slot còn lại: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-            : 'Đã hết thời gian giữ slot. Hệ thống sẽ xử lý trạng thái theo Scheduler.';
-        };
-        draw();
-        window.setInterval(draw, 1000);
+      if (attempt < 9) {
+        await wait(2500);
       }
     }
   }

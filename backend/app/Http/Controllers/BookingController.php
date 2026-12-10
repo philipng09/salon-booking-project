@@ -476,7 +476,7 @@ class BookingController extends Controller
             'stylist',
             'services',
             'voucher',
-            'payments:id,booking_id,status',
+            'payments:id,booking_id,method,payment_method,amount,status,expires_at,paid_at',
             'review',
         ])
             ->where('user_id', $request->user()->id)
