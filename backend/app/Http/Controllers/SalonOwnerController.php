@@ -577,6 +577,27 @@ class SalonOwnerController extends Controller
                 ], 422);
             }
 
+            // NG33 - Protect booking with active refund.
+            $activeRefund = \App\Models\Refund::whereIn(
+                    'payment_id',
+                    $payments->pluck('id')->all()
+                )
+                ->whereIn('status', [
+                    'pending',
+                    'processing',
+                    'unknown',
+                    'succeeded',
+                ])
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeRefund) {
+                return response()->json([
+                    'message' =>
+                        'Lịch hẹn đang có yêu cầu hoàn tiền. Vui lòng liên hệ quản trị viên.',
+                ], 422);
+            }
+
             $hasPaid = $payments->contains('status', 'paid');
 
             $cashPending = $payments->contains(

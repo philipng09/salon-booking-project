@@ -124,21 +124,47 @@ const payFilter = { method: "", status: "" };
         };
     }
 
+    // NG33 - Net revenue calculation.
     function buildBookingRows(bookings, payments) {
         const payByBooking = new Map();
+
         payments.forEach(p => {
-            payByBooking.set(Number(p.booking_id), p);
+            const key = Number(p.booking_id);
+            const list = payByBooking.get(key) || [];
+            list.push(p);
+            payByBooking.set(key, list);
         });
 
         return bookings.map(b => {
-            const pay = payByBooking.get(Number(b.id));
+            const list = payByBooking.get(Number(b.id)) || [];
+            const paid = list.filter(p => p.status === "paid");
+
+            const pay = [...(paid.length ? paid : list)]
+                .sort((a, b) => Number(b.id) - Number(a.id))[0];
+
             const method = pay
-                ? (pay.method === "vnpay" || pay.payment_method === "vnpay" ? "vnpay" : "cash")
+                ? (pay.method === "vnpay"
+                    || pay.payment_method === "vnpay"
+                    ? "vnpay" : "cash")
                 : "cash";
+
             const paymentStatus = pay ? (pay.status || "") : "";
-            const st = b.status || "pending";
-            // Quy tắc doanh thu: chỉ tính khi payment status === 'paid'
-            const counted = paymentStatus === "paid";
+
+            const grossAmount = paid.reduce(
+                (total, p) => total + Number(p.amount || 0),
+                0
+            );
+
+            const refundedAmount = paid.reduce(
+                (total, p) => total + (
+                    p.refund?.status === "succeeded"
+                        ? Number(p.refund.amount || 0)
+                        : 0
+                ),
+                0
+            );
+
+            const netAmount = grossAmount - refundedAmount;
 
             return {
                 id: "BK-" + String(b.id).padStart(3, "0"),
@@ -146,15 +172,53 @@ const payFilter = { method: "", status: "" };
                 salonId: Number(b.salon_id),
                 salonName: b.salon?.name || `Salon #${b.salon_id}`,
                 date: String(b.booking_date || "").slice(0, 10),
-                status: st,
+                status: b.status || "pending",
                 method,
                 paymentStatus,
-                counted,
-                customer: b.user?.full_name || "—",
-                service: b.customer_note || `Lịch hẹn #${b.id}`,
-                amount: Number(pay?.amount ?? b.total_price ?? 0)
+                refundStatus: pay?.refund?.status || "",
+                counted: paid.length > 0,
+                customer: b.user?.full_name || "-",
+                service: b.customer_note || `Booking #${b.id}`,
+                grossAmount,
+                refundedAmount,
+                netAmount,
+                amount: paid.length
+                    ? netAmount
+                    : Number(b.total_price || 0)
             };
         });
+    }
+
+    // NG33 - Load all financial data pages.
+    async function loadAllPages(path) {
+        const first = await API.get(path, { page: 1 });
+
+        if (Array.isArray(first)) return first;
+
+        if (!Array.isArray(first?.data)) {
+            throw new Error("Invalid paginated response.");
+        }
+
+        const items = [...first.data];
+        const lastPage = Number(first.last_page || 1);
+
+        if (!Number.isInteger(lastPage) || lastPage < 1) {
+            throw new Error("Invalid pagination metadata.");
+        }
+
+        for (let page = 2; page <= lastPage; page++) {
+            const response = await API.get(path, { page });
+
+            if (!Array.isArray(response?.data)) {
+                throw new Error("Invalid page response.");
+            }
+
+            items.push(...response.data);
+        }
+
+        return [...new Map(
+            items.map(item => [String(item.id), item])
+        ).values()];
     }
 
     async function loadAllData() {
@@ -171,8 +235,8 @@ const payFilter = { method: "", status: "" };
             API.get("/admin/dashboard"),
             API.get("/admin/users"),
             API.get("/admin/salons"),
-            API.get("/admin/bookings"),
-            API.get("/admin/payments"),
+            loadAllPages("/admin/bookings"),
+            loadAllPages("/admin/payments"),
             API.get("/admin/hair-models"),
             API.get("/admin/blogs"),
             API.get("/admin/reviews")
@@ -198,6 +262,10 @@ const payFilter = { method: "", status: "" };
             method: (p.method === "vnpay" || p.payment_method === "vnpay") ? "vnpay" : "cash",
             txRef: p.transaction_ref || p.order_code || "—",
             amount: Number(p.amount || 0),
+            refundStatus: p.refund?.status || "",
+            refundedAmount: p.refund?.status === "succeeded"
+                ? Number(p.refund.amount || 0)
+                : 0,
             status: p.status || "pending",
             paidAt: p.paid_at ? String(p.paid_at).replace("T", " ").slice(0, 16) : "Chưa thanh toán"
         }));
@@ -1514,18 +1582,332 @@ const payFilter = { method: "", status: "" };
                          p.method === "vnpay" ? "VNPAY" : "Tiền mặt",
                          esc(p.txRef),
                          `<span class="rev-num">${money(p.amount)}</span>`,
-                         esc(p.status),
+                         esc(p.status + (p.refundStatus ? " / refund: " + p.refundStatus : "")),
                          esc(p.paidAt)
                      ])
                  );
              })()}
          </div>
-     `;
+
+            <!-- NG33 - Refund management -->
+            <div class="panel"
+                 id="ng33-refund-panel"
+                 style="margin-top:20px">
+            </div>
+
+`;
+        renderRefundPanel();
  }
 
     // ==========================================
     // 15. RENDER GIAO DIỆN CHÍNH
     // ==========================================
+
+
+    // NG33 - Admin refund management.
+    function renderRefundPanel() {
+        const host = document.getElementById("ng33-refund-panel");
+
+        if (!host) return;
+
+        const labels = {
+            all: "Tất cả trạng thái",
+            pending: "Chờ duyệt",
+            processing: "Đang xử lý",
+            succeeded: "Đã hoàn tiền",
+            failed: "Chưa thành công",
+            unknown: "Chờ xác minh",
+            rejected: "Đã từ chối"
+        };
+
+        host.innerHTML = `
+            <div class="card-head">
+                <h2>Quản lý hoàn tiền VNPAY</h2>
+                <span class="pill-count" id="ng33-refund-count">-</span>
+            </div>
+
+            <p class="muted" id="ng33-refund-mode">
+                Chức năng duyệt hoàn tiền đang được kiểm thử.
+            </p>
+
+            <div class="toolbar" style="margin-bottom:12px">
+                <select id="ng33-refund-status"
+                        aria-label="Trạng thái hoàn tiền">
+                    ${Object.entries(labels).map(([key, label]) =>
+                        `<option value="${esc(key)}">${esc(label)}</option>`
+                    ).join("")}
+                </select>
+
+                <button type="button" class="outline"
+                        id="ng33-refund-refresh">
+                    Làm mới
+                </button>
+            </div>
+
+            <div id="ng33-refund-results" role="status"></div>
+
+            <div class="toolbar" style="margin-top:12px">
+                <button type="button" class="outline"
+                        id="ng33-refund-prev" disabled>
+                    Trang trước
+                </button>
+
+                <span id="ng33-refund-page">1 / 1</span>
+
+                <button type="button" class="outline"
+                        id="ng33-refund-next" disabled>
+                    Trang sau
+                </button>
+            </div>
+        `;
+
+        const results = host.querySelector("#ng33-refund-results");
+        const count = host.querySelector("#ng33-refund-count");
+        const statusFilter = host.querySelector("#ng33-refund-status");
+        const previous = host.querySelector("#ng33-refund-prev");
+        const next = host.querySelector("#ng33-refund-next");
+        const pageLabel = host.querySelector("#ng33-refund-page");
+
+        let page = 1;
+        let lastPage = 1;
+        let revision = 0;
+
+        async function loadRefunds() {
+            const currentRevision = ++revision;
+
+            results.textContent = "Đang tải dữ liệu hoàn tiền...";
+
+            previous.disabled = true;
+            next.disabled = true;
+
+            try {
+                const response = await API.get("/admin/refunds", {
+                    status: statusFilter.value,
+                    per_page: 20,
+                    page
+                });
+
+                if (
+                    !host.isConnected
+                    || revision !== currentRevision
+                ) {
+                    return;
+                }
+
+                if (!Array.isArray(response?.data)) {
+                    throw new Error("Invalid refund response.");
+                }
+
+                const modeNotice = host.querySelector(
+                    "#ng33-refund-mode"
+                );
+
+                if (modeNotice) {
+                    modeNotice.textContent =
+                        response.demo_mode === true
+                        ? "DEMO - Hoàn tiền mô phỏng, không chuyển tiền thật."
+                        : "Chức năng duyệt hoàn tiền đang được kiểm thử.";
+                }
+
+                const rows = response.data;
+
+                page = Number(response.current_page) || 1;
+                lastPage = Number(response.last_page) || 1;
+
+                count.textContent =
+                    String(response.total ?? rows.length)
+                    + " yêu cầu";
+
+                pageLabel.textContent = `${page} / ${lastPage}`;
+
+                previous.disabled = page <= 1;
+                next.disabled = page >= lastPage;
+
+                if (!rows.length) {
+                    results.textContent =
+                        "Chưa có yêu cầu hoàn tiền.";
+                    return;
+                }
+
+                results.innerHTML = table(
+                    [
+                        "Mã hoàn tiền",
+                        "Booking",
+                        "Payment",
+                        "Số tiền",
+                        "Trạng thái",
+                        "Lý do",
+                        "Ngày yêu cầu",
+                        "Ghi chú quản trị",
+                        "Xử lý"
+                    ],
+                    rows.map(refund => [
+                        esc("#" + refund.id),
+                        esc(refund.booking_id),
+                        esc(refund.payment_id),
+                        `<span class="rev-num">
+                            ${esc(money(Number(refund.amount) || 0))}
+                        </span>`,
+                        esc(labels[refund.status] || refund.status),
+                        esc(refund.reason || "-"),
+                        esc(refund.requested_at
+                            ? new Date(refund.requested_at)
+                                .toLocaleString("vi-VN", {
+                                    timeZone: "Asia/Ho_Chi_Minh"
+                                })
+                            : "-"),
+                        esc(refund.admin_note || "-"),
+                        refund.status === "pending"
+                            ? (
+                                response.demo_mode === true
+                                ? `<button type="button"
+                                    data-refund-demo="approve"
+                                    data-refund-id="${esc(refund.id)}">
+                                    Duyệt (Demo)
+                                   </button>
+                                   <button type="button"
+                                    class="outline"
+                                    data-refund-demo="reject"
+                                    data-refund-id="${esc(refund.id)}">
+                                    Từ chối (Demo)
+                                   </button>`
+                                : `<button type="button" disabled>
+                                    Đang kiểm thử
+                                   </button>`
+                            )
+                            : "-"
+                    ])
+                );
+
+            } catch (error) {
+                if (
+                    host.isConnected
+                    && revision === currentRevision
+                ) {
+                    results.textContent =
+                        "Không thể tải danh sách hoàn tiền. "
+                        + (error.message || "");
+
+                    count.textContent = "-";
+                    pageLabel.textContent = "-";
+                }
+            }
+        }
+
+        statusFilter.addEventListener("change", () => {
+            page = 1;
+            void loadRefunds();
+        });
+
+        host.querySelector("#ng33-refund-refresh")
+            .addEventListener("click", () => {
+                page = 1;
+                void loadRefunds();
+            });
+
+        previous.addEventListener("click", () => {
+            if (page > 1) {
+                page--;
+                void loadRefunds();
+            }
+        });
+
+        next.addEventListener("click", () => {
+            if (page < lastPage) {
+                page++;
+                void loadRefunds();
+            }
+        });
+
+        // NG33 - Admin Demo actions
+
+        let refundActionBusy = false;
+
+        results.addEventListener("click", async event => {
+
+            const button = event.target.closest(
+                "button[data-refund-demo]"
+            );
+
+            if (
+                !button ||
+                button.disabled ||
+                refundActionBusy ||
+                !host.isConnected
+            ) return;
+
+            const action = button.dataset.refundDemo;
+            const id = button.dataset.refundId;
+
+            if (
+                !["approve", "reject"].includes(action) ||
+                !/^\d+$/.test(id)
+            ) return;
+
+            const input = prompt(
+                action === "approve"
+                    ? "Ghi chú duyệt hoàn tiền mô phỏng:"
+                    : "Nhập lý do từ chối hoàn tiền:",
+                ""
+            );
+
+            if (input === null) return;
+
+            const note = input.trim();
+
+            if (
+                note.length > 1000 ||
+                (action === "reject" && !note)
+            ) {
+                alert("Ghi chú không hợp lệ.");
+                return;
+            }
+
+            if (!confirm(
+                action === "approve"
+                    ? "Duyệt hoàn tiền DEMO, không chuyển tiền thật?"
+                    : "Xác nhận từ chối yêu cầu?"
+            )) return;
+
+            refundActionBusy = true;
+
+            results.querySelectorAll(
+                "button[data-refund-demo]"
+            ).forEach(b => b.disabled = true);
+
+            try {
+                await API.post(
+                    "/admin/refunds/" +
+                    encodeURIComponent(id) +
+                    "/" + action,
+                    { note }
+                );
+
+                notify("Đã cập nhật yêu cầu hoàn tiền DEMO.");
+
+                await loadAllData();
+
+                if (tab === "revenue") {
+                    render();
+                }
+
+            } catch (error) {
+                notify(
+                    error.message ||
+                    "Không thể xác nhận kết quả xử lý."
+                );
+
+                if (host.isConnected) {
+                    await loadRefunds();
+                }
+
+            } finally {
+                refundActionBusy = false;
+            }
+        });
+
+        void loadRefunds();
+    }
 
     function render() {
         $("heading").textContent = names[tab][0];

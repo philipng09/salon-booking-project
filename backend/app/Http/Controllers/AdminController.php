@@ -17,6 +17,24 @@ class AdminController extends Controller
     // 1. Dashboard quản trị hệ thống
     public function dashboard()
     {
+        // NG33 - Refund financial summary.
+        $financial = Payment::query()
+            ->where('payments.status', 'paid')
+            ->leftJoin('refunds', function ($join) {
+                $join->on('refunds.payment_id', '=', 'payments.id')
+                    ->where('refunds.status', '=', 'succeeded');
+            })
+            ->selectRaw(
+                'COALESCE(SUM(payments.amount), 0) AS gross_amount'
+            )
+            ->selectRaw(
+                'COALESCE(SUM(refunds.amount), 0) AS refunded_amount'
+            )
+            ->selectRaw(
+                'COALESCE(SUM(payments.amount - COALESCE(refunds.amount, 0)), 0) AS net_amount'
+            )
+            ->first();
+
         return response()->json([
             'total_users' => User::count(),
 
@@ -47,7 +65,9 @@ class AdminController extends Controller
             'total_reviews' => Review::count(),
 
             'total_blogs' => Blog::count(),
-'total_revenue' => (float) Payment::where('status', 'paid')->sum('amount'),
+'total_revenue' => (float) $financial->net_amount,
+            'gross_received' => (float) $financial->gross_amount,
+            'total_refunded' => (float) $financial->refunded_amount,
             'total_hair_models' => HairModel::count(),
 
             'users' => User::select(
@@ -200,7 +220,11 @@ public function bookings(Request $request)
 // 10. Danh sách Payment toàn sàn (HN08)
 public function payments(Request $request)
 {
-    $payments = Payment::with(['booking.user:id,full_name,email', 'booking.salon:id,name'])
+    $payments = Payment::with([
+        'booking.user:id,full_name,email',
+        'booking.salon:id,name',
+        'refund:id,payment_id,amount,status,refunded_at'
+    ])
         ->when($request->status, fn($q, $status) => $q->where('status', $status))
         ->when($request->method, fn($q, $method) => $q->where('method', $method))
         ->latest()
