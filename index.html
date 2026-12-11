@@ -256,7 +256,7 @@
     </section>
 
     <!-- KHÁM PHÁ SALON GẦN BẠN -->
-    <section class="salon-discovery container" id="salons" aria-labelledby="salons-title">
+    <section class="salon-discovery container home-featured-compact" id="salons" aria-labelledby="salons-title">
       <div class="section-head">
         <div>
           <p class="overline">NHIỀU LỰA CHỌN / MỘT NỀN TẢNG</p>
@@ -331,21 +331,81 @@
       <div class="salon-grid" id="latest-blogs-grid"></div>
     </section>
 
-    <!-- MỤC: ƯU ĐÃI & DỊCH VỤ THỊNH HÀNH -->
-    <section class="salon-discovery container" id="trending-services">
-      <div class="section-head">
-        <div>
-          <p class="overline">ĐẶT LỊCH NHANH CHÓNG · TIẾT KIỆM TỐI ĐA</p>
-          <h2>Ưu đãi & Dịch vụ thịnh hành ✳</h2>
+    <!-- WHY CHOOSE SALONBOOK -->
+<section class="why-salonbook" id="why-salonbook">
+    <div class="why-salonbook-inner">
+
+        <div class="why-salonbook-heading">
+            <p class="why-eyebrow">
+                TRẢI NGHIỆM LÀM ĐẸP THEO CÁCH CỦA BẠN
+            </p>
+
+            <h2>Vì sao chọn SalonBook? ✳</h2>
+
+            <p class="why-description">
+                Kết nối khách hàng và salon trên một
+                nền tảng đặt lịch tiện lợi, hiện đại.
+            </p>
         </div>
-      </div>
 
-      <div class="trending-tabs">
-        <button class="btn btn-yellow tab-btn-active">Ưu đãi hot</button>
-        <button class="tab-btn-inactive">Thịnh hành</button>
-      </div>
+        <div class="why-salonbook-grid">
 
-      <div class="salon-grid" id="trending-grid"></div>
+            <article class="why-salonbook-card">
+                <span class="why-number">01</span>
+                <div class="why-icon">📅</div>
+
+                <h3>Đặt lịch dễ dàng</h3>
+
+                <p>
+                    Lựa chọn salon, dịch vụ và khung giờ
+                    phù hợp chỉ trong vài bước đơn giản.
+                </p>
+            </article>
+
+            <article class="why-salonbook-card">
+                <span class="why-number">02</span>
+                <div class="why-icon">✂</div>
+
+                <h3>Đa dạng lựa chọn</h3>
+
+                <p>
+                    Khám phá nhiều salon, dịch vụ và
+                    chuyên viên phù hợp với nhu cầu làm đẹp.
+                </p>
+            </article>
+
+            <article class="why-salonbook-card">
+                <span class="why-number">03</span>
+                <div class="why-icon">💳</div>
+
+                <h3>Thanh toán linh hoạt</h3>
+
+                <p>
+                    Hỗ trợ thanh toán trực tuyến qua VNPAY
+                    hoặc thanh toán trực tiếp tại salon.
+                </p>
+            </article>
+
+            <article class="why-salonbook-card">
+                <span class="why-number">04</span>
+                <div class="why-icon">✓</div>
+
+                <h3>Quản lý lịch hẹn</h3>
+
+                <p>
+                    Theo dõi thông tin đặt lịch, lịch sử
+                    thanh toán và trạng thái lịch hẹn.
+                </p>
+            </article>
+
+        </div>
+
+        <div class="why-salonbook-cta">
+            <a href="products.html">
+                Khám phá salon ngay ↗
+            </a>
+        </div>
+    </div>
     </section>
 
     <!-- QUY TRÌNH ĐẶT LỊCH -->
@@ -573,52 +633,6 @@
 
       window.addEventListener("salonbook:history-updated", renderHistory);
       renderHistory();
-
-      const trendingGrid = document.getElementById("trending-grid");
-      function renderTrending() {
-      if (trendingGrid && products.length >= 3) {
-        const trendingItems = [
-          {
-            salon: products[0],
-            service: products[0].servicesList[1] || products[0].servicesList[0]
-          },
-          {
-            salon: products[1],
-            service: products[1].servicesList[1] || products[1].servicesList[0]
-          },
-          {
-            salon: products[2],
-            service: products[2].servicesList[0]
-          }
-        ];
-
-        trendingGrid.innerHTML = trendingItems.map(item => {
-          const originalPrice = item.service.price;
-          const discountPrice = Math.round(originalPrice * 0.8 / 1000) * 1000;
-
-          return `
-            <article class="salon-card trending-card">
-              <span class="discount-badge">-20%</span>
-              <div class="salon-art">
-                <img src="${esc(item.salon.image)}" alt="${esc(item.service.name)}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
-              </div>
-              <div class="salon-card-body">
-                <h3 class="trending-title">${esc(item.service.name)}</h3>
-                <p class="trending-salon">${esc(item.salon.name)}</p>
-                <p class="card-rating">${ratingText(item.salon)}</p>
-                <div class="trending-price-box">
-                  <span class="new-price">${new Intl.NumberFormat("vi-VN").format(discountPrice)}đ</span>
-                  <span class="old-price">${new Intl.NumberFormat("vi-VN").format(originalPrice)}đ</span>
-                </div>
-                <a href="product-detail.html?salonId=${item.salon.id}&serviceId=${item.service.id}" class="btn btn-yellow trending-book-btn">Đặt lịch ngay</a>
-              </div>
-            </article>
-          `;
-        }).join("");
-      }
-      }
-      renderTrending();
-
       // ----- PH05: salon nổi bật + bài viết mới lấy từ MySQL (GET /) -----
       const featuredGrid = document.getElementById("featured-salon-grid");
       const blogSection = document.getElementById("latest-blogs");
@@ -665,8 +679,10 @@
       }
 
       if (window.SalonStore) {
-        // Lịch sử xem & ưu đãi vẽ lại khi dữ liệu salon thật về
-        window.addEventListener("salonbook:salons-loaded", () => { renderHistory(); renderTrending(); });
+    // Cập nhật lịch sử xem khi dữ liệu salon thật về
+    window.addEventListener("salonbook:salons-loaded", () => {
+        renderHistory();
+    });
 
         if (window.SalonStore.source !== "static" || /^https?:$/.test(location.protocol)) {
           window.SalonStore.fetchHome().then(home => {
