@@ -383,4 +383,45 @@ Route::prefix('admin')
 | Giữ nguyên cơ chế phục vụ Frontend của Phi.
 */
 
+
+// NG33 - Refund routes.
+Route::middleware(['auth', 'role:customer'])
+    ->controller(\App\Http\Controllers\RefundController::class)
+    ->group(function () {
+        Route::get(
+            '/my-bookings/{id}/refund',
+            'showCustomer'
+        )->whereNumber('id')->name('refunds.customer.show');
+
+        Route::post(
+            '/my-bookings/{id}/refund',
+            'store'
+        )->whereNumber('id')
+            ->middleware('throttle:10,1')
+            ->name('refunds.customer.store');
+    });
+
+Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth', 'role:admin'])
+    ->controller(\App\Http\Controllers\RefundController::class)
+    ->group(function () {
+        Route::get('/refunds', 'indexAdmin')
+            ->name('refunds.index');
+
+        Route::get('/refunds/{id}', 'showAdmin')
+            ->whereNumber('id')
+            ->name('refunds.show');
+
+        Route::post('/refunds/{id}/approve', 'approve')
+            ->whereNumber('id')
+            ->middleware('throttle:10,1')
+            ->name('refunds.approve');
+
+        Route::post('/refunds/{id}/reject', 'reject')
+            ->whereNumber('id')
+            ->middleware('throttle:10,1')
+            ->name('refunds.reject');
+    });
+
 Route::fallback([FrontendController::class, 'show']);

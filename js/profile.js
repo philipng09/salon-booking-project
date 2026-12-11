@@ -407,6 +407,293 @@
     }
 
     // NG29 - Kiem tra giao dich VNPAY con hieu luc.
+
+    // NG33 - Refund information.
+    async function renderRefundSection(booking, body) {
+        if (!booking || !belongsToCurrentUser(booking)) {
+            return;
+        }
+
+        const statusLabels = {
+            pending: "Chờ duyệt hoàn tiền",
+            processing: "Đang xử lý hoàn tiền",
+            succeeded: "Đã hoàn tiền",
+            failed: "Hoàn tiền chưa thành công",
+            unknown: "Đang chờ xác minh",
+            rejected: "Yêu cầu bị từ chối"
+        };
+
+        const hasPaidVnpay = Array.isArray(booking.payments)
+            && booking.payments.some(payment =>
+                (payment.method || payment.payment_method) === "vnpay"
+                && payment.status === "paid"
+            );
+
+        if (!hasPaidVnpay) return;
+
+        const section = document.createElement("section");
+        section.className = "profile-refund-section";
+
+        section.style.cssText =
+            "margin-top:16px;padding:14px;border:1px solid #dce5df;" +
+            "border-radius:10px;overflow-wrap:anywhere;";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Hoàn tiền VNPAY";
+
+        const content = document.createElement("div");
+        content.setAttribute("role", "status");
+        content.textContent = "Đang tải thông tin hoàn tiền...";
+
+        section.append(heading, content);
+        body.append(section);
+
+        function addRow(container, label, value) {
+            const row = document.createElement("p");
+            row.style.margin = "8px 0";
+
+            const strong = document.createElement("strong");
+            strong.textContent = label + ": ";
+
+            row.append(
+                strong,
+                document.createTextNode(String(value ?? "-"))
+            );
+
+            container.append(row);
+        }
+
+        try {
+            const response = await api.get(
+                "/my-bookings/" +
+                encodeURIComponent(booking.id) +
+                "/refund"
+            );
+
+            // Ignore stale responses after closing or switching booking.
+            if (
+                selectedBooking !== booking
+                || !section.isConnected
+            ) {
+                return;
+            }
+
+            if (!Array.isArray(response?.refunds)) {
+                throw new Error("Invalid refund response.");
+            }
+
+            content.replaceChildren();
+
+            if (response.demo_mode === true) {
+                addRow(
+                    content,
+                    "DEMO",
+                    "Giao dịch mô phỏng, không hoàn tiền thật."
+                );
+
+                heading.textContent = "Hoàn tiền VNPAY (Demo)";
+            }
+
+            if (response.refunds.length === 0) {
+
+                if (response.demo_mode !== true) {
+                    content.textContent =
+                        "Chưa có yêu cầu hoàn tiền. " +
+                        "Chức năng gửi yêu cầu đang được kiểm thử.";
+                    return;
+                }
+
+                // NG33 - Customer Demo form
+
+                const paid = booking.payments.filter(
+                    payment => payment.status === "paid"
+                );
+
+                if (
+                    booking.status !== "confirmed" ||
+                    paid.length !== 1 ||
+                    (paid[0].method || paid[0].payment_method)
+                        !== "vnpay"
+                ) {
+                    addRow(
+                        content,
+                        "Thông báo",
+                        "Lịch hẹn không đủ điều kiện hoàn tiền."
+                    );
+                    return;
+                }
+
+                addRow(
+                    content,
+                    "Số tiền hoàn dự kiến",
+                    new Intl.NumberFormat("vi-VN", {
+                        style: "currency",
+                        currency: "VND"
+                    }).format(Number(paid[0].amount))
+                );
+
+                const label = document.createElement("label");
+                label.textContent = "Lý do hoàn tiền";
+                label.htmlFor = "ng33-refund-reason";
+
+                const reason = document.createElement("textarea");
+
+                reason.id = "ng33-refund-reason";
+                reason.rows = 3;
+                reason.maxLength = 1000;
+                reason.placeholder =
+                    "Nhập lý do yêu cầu hoàn tiền...";
+
+                reason.style.cssText =
+                    "display:block;width:100%;box-sizing:border-box;" +
+                    "margin:8px 0;padding:10px;border:1px solid #ccc;" +
+                    "border-radius:8px;font:inherit;";
+
+                const button = document.createElement("button");
+
+                button.type = "button";
+                button.textContent =
+                    "Gửi yêu cầu hoàn tiền (Demo)";
+
+                button.style.cssText =
+                    "background:#125440;color:white;border:0;" +
+                    "border-radius:8px;padding:10px 16px;" +
+                    "cursor:pointer;font:inherit;";
+
+                const message = document.createElement("p");
+                message.setAttribute("role", "status");
+
+                button.addEventListener("click", async () => {
+
+                    if (
+                        selectedBooking !== booking ||
+                        !section.isConnected ||
+                        button.disabled
+                    ) return;
+
+                    const value = reason.value.trim();
+
+                    if (!value) {
+                        message.textContent =
+                            "Vui lòng nhập lý do hoàn tiền.";
+                        return;
+                    }
+
+                    if (!confirm(
+                        "Gửi yêu cầu hoàn tiền mô phỏng?"
+                    )) return;
+
+                    button.disabled = true;
+
+                    try {
+                        await api.post(
+                            "/my-bookings/" +
+                            encodeURIComponent(booking.id) +
+                            "/refund",
+                            { reason: value }
+                        );
+
+                        if (
+                            selectedBooking === booking &&
+                            section.isConnected
+                        ) {
+                            section.remove();
+                            await renderRefundSection(
+                                booking,
+                                body
+                            );
+                        }
+
+                    } catch (error) {
+                        message.textContent =
+                            error.message ||
+                            "Không thể gửi yêu cầu.";
+
+                        button.disabled = false;
+                    }
+                });
+
+                content.append(
+                    label,
+                    reason,
+                    button,
+                    message
+                );
+
+                return;
+            }
+
+            response.refunds.forEach(refund => {
+                const item = document.createElement("div");
+                item.style.marginTop = "10px";
+
+                const amount = Number(refund.amount);
+
+                addRow(
+                    item,
+                    "Mã hoàn tiền",
+                    "#" + refund.id
+                );
+
+                addRow(
+                    item,
+                    "Trạng thái",
+                    statusLabels[refund.status]
+                        || "Cần xác minh"
+                );
+
+                addRow(
+                    item,
+                    "Số tiền",
+                    Number.isFinite(amount)
+                        ? new Intl.NumberFormat("vi-VN", {
+                            style: "currency",
+                            currency: "VND"
+                        }).format(amount)
+                        : "-"
+                );
+
+                addRow(item, "Lý do", refund.reason);
+
+                if (refund.requested_at) {
+                    const requestedAt =
+                        new Date(refund.requested_at);
+
+                    if (!Number.isNaN(requestedAt.getTime())) {
+                        addRow(
+                            item,
+                            "Ngày yêu cầu",
+                            requestedAt.toLocaleString("vi-VN", {
+                                timeZone: "Asia/Ho_Chi_Minh"
+                            })
+                        );
+                    }
+                }
+
+                if (refund.status === "unknown") {
+                    addRow(
+                        item,
+                        "Lưu ý",
+                        "Giao dịch đang chờ xác minh. " +
+                        "Vui lòng liên hệ quản trị viên."
+                    );
+                }
+
+                content.append(item);
+            });
+
+        } catch (error) {
+            if (
+                selectedBooking === booking
+                && section.isConnected
+            ) {
+                content.textContent =
+                    "Không thể tải thông tin hoàn tiền. " +
+                    "Vui lòng thử lại sau.";
+            }
+        }
+    }
+
     function canResumePayment(booking) {
         if (!booking || booking.status !== "pending") {
             return false;
@@ -757,6 +1044,7 @@
                 ? "Giao dịch VNPAY còn thời hạn. Bạn có thể tiếp tục thanh toán."
                 : cancellationMessage(booking);
             renderReview(booking, body);
+            void renderRefundSection(booking, body);
 
             $("booking-dialog").showModal();
 
