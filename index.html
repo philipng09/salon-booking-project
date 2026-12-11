@@ -7,6 +7,11 @@
   <meta name="description" content="SalonBook - nền tảng khám phá và đặt lịch với nhiều salon trong khu vực.">
   <title>SalonBook - Your beauty, your time</title>
 
+  <!-- Font chữ hỗ trợ tiếng Việt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="css/style.css?v=3">
   <link rel="stylesheet" href="css/homepage-v4.css">
   <link rel="stylesheet" href="css/responsive-ux.css">
@@ -161,7 +166,7 @@
     </div>
 
     <!-- KẾT QUẢ TÌM KIẾM TẠI TRANG CHỦ -->
-    <section class="salon-discovery container" id="homepage-search-results" hidden>
+    <section class="salon-discovery container home-featured-compact" id="homepage-search-results" hidden>
       <div class="section-head">
           <div>
               <p class="overline">SALONBOOK / GỢI Ý DÀNH CHO BẠN</p>
@@ -175,7 +180,7 @@
     </section>
 
     <!-- MỤC: SALON BẠN VỪA XEM -->
-    <section class="salon-discovery container" id="recently-viewed-section">
+    <section class="salon-discovery container home-featured-compact" id="recently-viewed-section">
       <div class="section-head history-head">
         <div>
           <h2>Salon bạn vừa xem</h2>
@@ -320,7 +325,7 @@
     </section>
 
     <!-- MỤC: BÀI VIẾT MỚI (blog lấy từ MySQL qua GET /, ẩn khi chưa có backend) -->
-    <section class="salon-discovery container" id="latest-blogs" aria-labelledby="latest-blogs-title" hidden>
+    <section class="salon-discovery container home-featured-compact" id="latest-blogs" aria-labelledby="latest-blogs-title" hidden>
       <div class="section-head">
         <div>
           <p class="overline">GÓC CHIA SẺ · MẸO CHĂM SÓC TÓC</p>
@@ -332,7 +337,7 @@
     </section>
 
     <!-- WHY CHOOSE SALONBOOK -->
-<section class="why-salonbook" id="why-salonbook">
+<section class="why-salonbook" id="why-salonbook" aria-labelledby="why-salonbook-title">
     <div class="why-salonbook-inner">
 
         <div class="why-salonbook-heading">
@@ -340,7 +345,7 @@
                 TRẢI NGHIỆM LÀM ĐẸP THEO CÁCH CỦA BẠN
             </p>
 
-            <h2>Vì sao chọn SalonBook? ✳</h2>
+            <h2 id="why-salonbook-title">Vì sao chọn SalonBook? ✳</h2>
 
             <p class="why-description">
                 Kết nối khách hàng và salon trên một
@@ -679,10 +684,10 @@
       }
 
       if (window.SalonStore) {
-    // Cập nhật lịch sử xem khi dữ liệu salon thật về
-    window.addEventListener("salonbook:salons-loaded", () => {
-        renderHistory();
-    });
+        // Cập nhật lịch sử xem khi dữ liệu salon thật về
+        window.addEventListener("salonbook:salons-loaded", () => {
+          renderHistory();
+        });
 
         if (window.SalonStore.source !== "static" || /^https?:$/.test(location.protocol)) {
           window.SalonStore.fetchHome().then(home => {
