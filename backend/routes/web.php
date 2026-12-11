@@ -423,5 +423,9 @@ Route::prefix('admin')
             ->middleware('throttle:10,1')
             ->name('refunds.reject');
     });
+    // TH10 - Customer Notification System
+require __DIR__ . '/notifications.php';
 
 Route::fallback([FrontendController::class, 'show']);
+
+

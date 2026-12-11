@@ -299,3 +299,65 @@
         init();
     }
 })();
+/*
+ * TH10 - Load customer notification module.
+ */
+
+(function () {
+    "use strict";
+
+    function loadNotificationModule() {
+        if (
+            !document.getElementById(
+                "auth-action-container"
+            )
+        ) {
+            return;
+        }
+
+        if (
+            document.getElementById(
+                "sb-header-notifications-script"
+            )
+        ) {
+            return;
+        }
+
+        function loadHeaderNotifications() {
+            const script =
+                document.createElement("script");
+
+            script.id =
+                "sb-header-notifications-script";
+
+            script.src =
+                "/js/header-notifications.js";
+
+            document.head.appendChild(script);
+        }
+
+        if (window.API) {
+            loadHeaderNotifications();
+            return;
+        }
+
+        const apiScript =
+            document.createElement("script");
+
+        apiScript.src = "/js/api.js";
+
+        apiScript.onload =
+            loadHeaderNotifications;
+
+        document.head.appendChild(apiScript);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            loadNotificationModule
+        );
+    } else {
+        loadNotificationModule();
+    }
+})();

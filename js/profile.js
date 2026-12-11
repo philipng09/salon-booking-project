@@ -1393,17 +1393,9 @@
             loadBookings();
         }
 
-        if (name === "notifications") {
-            const box = $("notifications-message");
-
-            if (box) {
-                box.hidden = false;
-
-                box.textContent =
-                    "Chưa kết nối API thông báo.";
-            }
-        }
-
+if (name === "notifications") {
+    window.SalonBookNotifications?.load();
+}
         if (name === "consultations") {
             const box = $("consultations-message");
 
@@ -1444,8 +1436,37 @@
     // KHOI TAO
     // =========================
 
-    openPanel("personal");
+// TH10 - Open related booking from notifications.
 
+window.SalonBookOpenBooking = function (bookingId) {
+    if (!bookingId) return;
+
+    openPanel("bookings");
+
+    openBooking(bookingId);
+};
+
+// TH10 - Open notification panel from header.
+
+const profileParams = new URLSearchParams(
+    window.location.search
+);
+
+const requestedPanel = profileParams.get("tab");
+
+const allowedPanels = [
+    "personal",
+    "bookings",
+    "notifications",
+    "security",
+    "consultations"
+];
+
+openPanel(
+    allowedPanels.includes(requestedPanel)
+        ? requestedPanel
+        : "personal"
+);
     await loadProfile();
 
     if (root) {
