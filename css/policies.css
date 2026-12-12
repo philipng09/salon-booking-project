@@ -1,0 +1,878 @@
+
+/* =====================================================
+   SALONBOOK - POLICIES & TERMS
+   Issue #47
+   CSS chỉ áp dụng cho trang policies.html
+   ===================================================== */
+
+.policies-page {
+    --policies-green: #0c513f;
+    --policies-green-dark: #073b2e;
+    --policies-green-light: #eaf3ee;
+    --policies-yellow: #f4d477;
+    --policies-bg: #f8f8f3;
+    --policies-white: #ffffff;
+    --policies-text: #34443c;
+    --policies-muted: #68766e;
+    --policies-border: #dfe7df;
+    --policies-header-offset: 100px;
+
+    min-height: 70vh;
+    background: var(--policies-bg);
+    color: var(--policies-text);
+    line-height: 1.75;
+    padding: 0 0 64px;
+}
+
+.policies-page *,
+.policies-page *::before,
+.policies-page *::after {
+    box-sizing: border-box;
+}
+
+.policies-page .policies-container {
+    width: min(1240px, calc(100% - 64px));
+    margin: 0 auto;
+}
+
+/* =========================
+   BREADCRUMB
+   ========================= */
+
+.policies-page .policies-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    padding: 24px 0;
+    font-size: 13px;
+    color: var(--policies-muted);
+}
+
+.policies-page .policies-breadcrumb a {
+    color: var(--policies-green);
+    text-decoration: none;
+}
+
+.policies-page .policies-breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.policies-page .policies-breadcrumb [aria-current="page"] {
+    font-weight: 600;
+}
+
+/* =========================
+   HERO
+   ========================= */
+
+.policies-page .policies-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 36px;
+    overflow: hidden;
+    padding: 48px;
+    border-radius: 24px;
+    color: var(--policies-white);
+    background: linear-gradient(
+        120deg,
+        #073b2e 0%,
+        #0c513f 65%,
+        #23745b 100%
+    );
+}
+
+.policies-page .policies-hero::before,
+.policies-page .policies-hero::after {
+    position: absolute;
+    z-index: -1;
+    content: "";
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.policies-page .policies-hero::before {
+    width: 380px;
+    height: 380px;
+    top: -160px;
+    right: -50px;
+}
+
+.policies-page .policies-hero::after {
+    width: 280px;
+    height: 280px;
+    bottom: -190px;
+    right: 180px;
+}
+
+.policies-page .policies-hero-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.policies-page .policies-eyebrow {
+    display: inline-block;
+    margin-bottom: 15px;
+    color: var(--policies-yellow);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.policies-page .policies-hero h1 {
+    color: var(--policies-white);
+    font-size: clamp(30px, 4vw, 48px);
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -1.2px;
+    margin: 0 0 16px;
+}
+
+.policies-page .policies-hero-description {
+    max-width: 720px;
+    margin: 0;
+    color: #dfede5;
+    font-size: 16px;
+    line-height: 1.85;
+}
+
+.policies-page .policies-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 25px;
+    font-size: 13px;
+    color: #e2ede7;
+}
+
+.policies-page .policies-draft {
+    padding: 4px 12px;
+    border: 1px solid rgba(244, 212, 119, 0.4);
+    border-radius: 30px;
+    background: rgba(244, 212, 119, 0.10);
+    color: var(--policies-yellow);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.policies-page .policies-hero-icon {
+    flex: 0 0 150px;
+    width: 150px;
+    height: 150px;
+    display: grid;
+    place-items: center;
+    color: var(--policies-yellow);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.policies-page .policies-hero-icon svg {
+    width: 85px;
+    height: 85px;
+}
+
+/* =========================
+   THÔNG BÁO BẢN DỰ THẢO
+   ========================= */
+
+.policies-page .policies-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 17px 20px;
+    margin: 24px 0 32px;
+    border-radius: 12px;
+    border: 1px solid #e5dcb9;
+    background: #fffcf1;
+    color: #695c37;
+}
+
+.policies-page .policies-notice p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.policies-page .policies-notice-icon {
+    flex: 0 0 23px;
+    width: 23px;
+    height: 23px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #b2a16b;
+    border-radius: 50%;
+    font-weight: 700;
+    font-family: Georgia, serif;
+}
+
+/* =========================
+   BỐ CỤC HAI CỘT
+   ========================= */
+
+.policies-page .policies-layout {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+}
+
+.policies-page .policies-sidebar {
+    position: sticky;
+    top: var(--policies-header-offset);
+    min-width: 0;
+}
+
+.policies-page .policies-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+/* =========================
+   MỤC LỤC
+   ========================= */
+
+.policies-page .policies-toc {
+    border: 1px solid var(--policies-border);
+    border-radius: 16px;
+    padding: 20px 14px;
+    background: var(--policies-white);
+    box-shadow: 0 6px 20px rgba(12, 81, 63, 0.04);
+}
+
+.policies-page .policies-toc summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 9px 16px;
+    cursor: pointer;
+    color: var(--policies-green-dark);
+    font-size: 15px;
+    font-weight: 750;
+    list-style: none;
+}
+
+.policies-page .policies-toc summary::-webkit-details-marker {
+    display: none;
+}
+
+.policies-page .policies-toc summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
+.policies-page .policies-toc[open] summary::after {
+    transform: rotate(225deg);
+}
+
+.policies-page .policies-toc:not([open]) summary {
+    padding-bottom: 0;
+}
+
+.policies-page .policies-toc nav {
+    display: grid;
+    gap: 6px;
+}
+
+.policies-page .policies-toc-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 11px;
+    border-left: 3px solid transparent;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--policies-text);
+    font-size: 13px;
+    line-height: 1.6;
+    font-weight: 600;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.policies-page .policies-toc-link:hover {
+    color: var(--policies-green);
+    background: #f2f6f3;
+}
+
+.policies-page .policies-toc-link.is-active {
+    background: var(--policies-green-light);
+    border-left-color: var(--policies-green);
+    color: var(--policies-green);
+}
+
+.policies-page .policies-toc-number {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--policies-muted);
+}
+
+.policies-page .policies-toc-link.is-active
+.policies-toc-number {
+    color: var(--policies-green);
+}
+
+.policies-page .policies-sidebar-help {
+    margin-top: 18px;
+    padding: 18px 10px 0;
+    border-top: 1px solid var(--policies-border);
+}
+
+.policies-page .policies-sidebar-help p {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--policies-muted);
+}
+
+.policies-page .policies-sidebar-help a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--policies-green);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.policies-page .policies-sidebar-help a:hover {
+    text-decoration: underline;
+}
+
+/* =========================
+   SECTION NỘI DUNG
+   ========================= */
+
+.policies-page #policies-top,
+.policies-page .policies-section {
+    scroll-margin-top: var(--policies-header-offset);
+}
+
+.policies-page .policies-section {
+    min-width: 0;
+    padding: 36px;
+    border: 1px solid var(--policies-border);
+    border-radius: 18px;
+    background: var(--policies-white);
+    box-shadow: 0 5px 18px rgba(12, 81, 63, 0.035);
+    overflow-wrap: anywhere;
+}
+
+.policies-page .policies-section-heading {
+    padding-bottom: 22px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--policies-border);
+}
+
+.policies-page .policies-section-label {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: var(--policies-green);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 2px;
+}
+
+.policies-page .policies-section-heading h2 {
+    margin: 0 0 9px;
+    color: var(--policies-green-dark);
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 750;
+    line-height: 1.35;
+    letter-spacing: -0.6px;
+}
+
+.policies-page .policies-section-heading p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--policies-muted);
+}
+
+/* =========================
+   ĐIỀU KHOẢN
+   ========================= */
+
+.policies-page .policies-article {
+    padding: 25px 0;
+}
+
+.policies-page .policies-article + .policies-article {
+    border-top: 1px solid #edf0eb;
+}
+
+.policies-page .policies-article:last-child {
+    padding-bottom: 0;
+}
+
+.policies-page .policies-article h3 {
+    color: var(--policies-green-dark);
+    font-size: 18px;
+    line-height: 1.5;
+    margin: 0 0 13px;
+    font-weight: 700;
+}
+
+.policies-page .policies-article h4 {
+    color: var(--policies-green);
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 19px 0 8px;
+    font-weight: 700;
+}
+
+.policies-page .policies-article p {
+    margin: 0 0 12px;
+    color: var(--policies-text);
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+.policies-page .policies-article p:last-child {
+    margin-bottom: 0;
+}
+
+.policies-page .policies-article ul,
+.policies-page .policies-article ol {
+    margin: 10px 0 15px;
+    padding-left: 23px;
+    color: var(--policies-text);
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+.policies-page .policies-article ul {
+    list-style: disc outside;
+}
+
+.policies-page .policies-article li {
+    padding-left: 3px;
+    margin-bottom: 9px;
+}
+
+.policies-page .policies-article li:last-child {
+    margin-bottom: 0;
+}
+
+.policies-page .policies-article li::marker {
+    color: var(--policies-green);
+}
+
+.policies-page .policies-article strong {
+    color: var(--policies-green-dark);
+    font-weight: 700;
+}
+
+/* =========================
+   LIÊN KẾT
+   ========================= */
+
+.policies-page .policies-inline-link {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 4px;
+    color: var(--policies-green);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.policies-page .policies-inline-link:hover {
+    color: var(--policies-green-dark);
+}
+
+.policies-page .policies-related-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+
+/* =========================
+   NHÓM DỮ LIỆU CÁ NHÂN
+   ========================= */
+
+.policies-page .policies-data-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0 20px;
+}
+
+.policies-page .policies-data-card {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--policies-border);
+    background: #f7faf7;
+    border-radius: 12px;
+}
+
+.policies-page .policies-data-card h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--policies-green);
+}
+
+.policies-page .policies-data-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* =========================
+   QUY TRÌNH HOẠT ĐỘNG
+   ========================= */
+
+.policies-page .policies-article .policies-steps {
+    list-style: none;
+    padding-left: 0;
+    counter-reset: policies-step;
+}
+
+.policies-page .policies-steps li {
+    position: relative;
+    min-height: 38px;
+    padding: 6px 0 12px 45px;
+    counter-increment: policies-step;
+}
+
+.policies-page .policies-steps li::before {
+    content: counter(policies-step);
+    position: absolute;
+    top: 3px;
+    left: 0;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--policies-green);
+    background: var(--policies-green-light);
+    border: 1px solid #d4e5da;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.policies-page .policies-steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 35px;
+    bottom: -8px;
+    left: 14px;
+    border-left: 1px dashed #c8dace;
+}
+
+/* =========================
+   HỖ TRỢ CUỐI TRANG
+   ========================= */
+
+.policies-page .policies-support {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 28px;
+    border-radius: 16px;
+    background: var(--policies-green-dark);
+    color: var(--policies-white);
+}
+
+.policies-page .policies-support > div {
+    flex: 1 1 280px;
+}
+
+.policies-page .policies-support h2 {
+    color: var(--policies-white);
+    margin: 0 0 8px;
+    font-size: 23px;
+    line-height: 1.4;
+}
+
+.policies-page .policies-support p {
+    margin: 0;
+    color: #dceae1;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.policies-page .policies-support-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    background: var(--policies-yellow);
+    color: var(--policies-green-dark);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 750;
+    transition: background 0.2s ease;
+}
+
+.policies-page .policies-support-button:hover {
+    background: #ffe299;
+}
+
+/* =========================
+   NÚT QUAY VỀ ĐẦU TRANG
+   ========================= */
+
+.policies-page .policies-back-top {
+    position: fixed;
+    right: 22px;
+    bottom: 26px;
+    z-index: 50;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    background: var(--policies-green);
+    color: var(--policies-white);
+    text-decoration: none;
+    box-shadow: 0 5px 18px rgba(7, 59, 46, 0.2);
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease,
+        background 0.2s ease;
+}
+
+.policies-page .policies-back-top:hover {
+    background: var(--policies-green-dark);
+    transform: translateY(-3px);
+}
+
+.policies-page .policies-back-top[hidden] {
+    display: none;
+}
+
+/* =========================
+   ACCESSIBILITY
+   ========================= */
+
+.policies-page a:focus-visible,
+.policies-page summary:focus-visible {
+    outline: 2px solid #b48b30;
+    outline-offset: 4px;
+}
+
+/* =========================
+   TABLET
+   ========================= */
+
+@media (max-width: 1024px) {
+
+    .policies-page .policies-container {
+        width: calc(100% - 40px);
+    }
+
+    .policies-page .policies-layout {
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .policies-page .policies-hero {
+        padding: 36px;
+        border-radius: 18px;
+    }
+
+    .policies-page .policies-section {
+        padding: 27px;
+    }
+
+    .policies-page .policies-data-card {
+        padding: 14px;
+    }
+}
+
+/* =========================
+   MOBILE / TABLET NHỎ
+   ========================= */
+
+@media (max-width: 767px) {
+
+    .policies-page {
+        padding-bottom: 40px;
+    }
+
+    .policies-page .policies-container {
+        width: calc(100% - 32px);
+    }
+
+    .policies-page .policies-breadcrumb {
+        font-size: 12px;
+        padding: 18px 0;
+    }
+
+    .policies-page .policies-hero {
+        padding: 27px 22px;
+        border-radius: 16px;
+    }
+
+    .policies-page .policies-hero-icon {
+        display: none;
+    }
+
+    .policies-page .policies-eyebrow {
+        font-size: 10px;
+        letter-spacing: 1.2px;
+        margin-bottom: 12px;
+    }
+
+    .policies-page .policies-hero h1 {
+        font-size: 30px;
+        letter-spacing: -0.5px;
+    }
+
+    .policies-page .policies-hero-description {
+        font-size: 14px;
+    }
+
+    .policies-page .policies-meta {
+        font-size: 12px;
+        margin-top: 20px;
+    }
+
+    .policies-page .policies-notice {
+        padding: 14px;
+        margin: 18px 0;
+        gap: 10px;
+    }
+
+    .policies-page .policies-notice p {
+        font-size: 12px;
+    }
+
+    .policies-page .policies-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .policies-page .policies-sidebar {
+        position: static;
+    }
+
+    .policies-page .policies-toc {
+        padding: 16px;
+        border-radius: 12px;
+    }
+
+    .policies-page .policies-toc summary {
+        padding-left: 0;
+        padding-right: 2px;
+    }
+
+    .policies-page .policies-toc-link {
+        min-height: 44px;
+    }
+
+    .policies-page .policies-content {
+        gap: 18px;
+    }
+
+    .policies-page .policies-section {
+        padding: 22px 19px;
+        border-radius: 14px;
+    }
+
+    .policies-page .policies-section-heading h2 {
+        font-size: 25px;
+    }
+
+    .policies-page .policies-article {
+        padding: 21px 0;
+    }
+
+    .policies-page .policies-article h3 {
+        font-size: 17px;
+    }
+
+    .policies-page .policies-article p,
+    .policies-page .policies-article ul,
+    .policies-page .policies-article ol {
+        font-size: 14px;
+    }
+
+    .policies-page .policies-support {
+        padding: 23px;
+    }
+
+    .policies-page .policies-support-button {
+        width: 100%;
+    }
+
+    .policies-page .policies-back-top {
+        right: 15px;
+        bottom: 18px;
+        width: 44px;
+        height: 44px;
+    }
+}
+
+/* MOBILE NHỎ */
+
+@media (max-width: 480px) {
+
+    .policies-page .policies-container {
+        width: calc(100% - 24px);
+    }
+
+    .policies-page .policies-hero {
+        padding: 24px 18px;
+    }
+
+    .policies-page .policies-hero h1 {
+        font-size: 27px;
+    }
+
+    .policies-page .policies-section {
+        padding: 20px 16px;
+    }
+
+    .policies-page .policies-data-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .policies-page .policies-related-links {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}
+
+/* TÔN TRỌNG TÙY CHỌN GIẢM CHUYỂN ĐỘNG */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .policies-page *,
+    .policies-page *::before,
+    .policies-page *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}
