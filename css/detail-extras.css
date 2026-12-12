@@ -1,0 +1,188 @@
+/* SALONBOOK - Ưu đãi, giá ưu đãi, dịch vụ liên quan trên trang chi tiết (js/detail-extras.js) */
+
+.sb-offer-box {
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  border: 1px dashed #d9a441;
+  border-radius: 18px;
+  background: #fff8ea;
+}
+
+.sb-offer-title {
+  margin: 0 0 10px;
+  font-weight: 800;
+  color: #6b4a07;
+}
+
+.sb-offer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sb-offer-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sb-offer-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #0c513f;
+  color: #fff;
+}
+
+.sb-offer-desc {
+  flex: 1 1 220px;
+  color: #4a3a17;
+  font-size: 14px;
+}
+
+.sb-offer-copy {
+  border: 1px solid #0c513f;
+  background: #fff;
+  color: #0c513f;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sb-offer-copy:hover,
+.sb-offer-copy.is-done {
+  background: #0c513f;
+  color: #fff;
+}
+
+.sb-offer-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: #7a6a45;
+}
+
+/* Giá ưu đãi trên thẻ dịch vụ */
+.sb-price-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.detail-service-card .sb-price-sale {
+  font-size: 18px;
+  font-weight: 800;
+  color: #b42318;
+}
+
+.detail-service-card .sb-price-old {
+  font-size: 13px;
+  color: #7c8a84;
+  text-decoration: line-through;
+}
+
+.detail-service-card .sb-price-tag {
+  flex-basis: 100%;
+  width: max-content;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #6b4a07;
+  background: #fff1cc;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+/* Dịch vụ liên quan */
+.sb-related {
+  margin-top: 8px;
+  margin-bottom: 48px;
+}
+
+.sb-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sb-related-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 16px;
+  border: 1px solid #dfe7e3;
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+  color: #17332a;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sb-related-card:hover,
+.sb-related-card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(12, 81, 63, 0.12);
+}
+
+.sb-related-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 6px;
+}
+
+.sb-related-card > span,
+.sb-related-card > strong {
+  padding: 0 16px;
+}
+
+.sb-related-cat {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7a73;
+}
+
+.sb-related-salon {
+  font-size: 13.5px;
+  color: #587269;
+}
+
+.sb-related-price {
+  font-weight: 800;
+  color: #0c513f;
+}
+
+@media (max-width: 980px) {
+  .sb-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .sb-related-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sb-offer-box {
+    padding: 14px;
+  }
+}
+
+/* product-detail.css đặt ".detail-service-bottom span { font-size:18px !important; color:... !important }"
+   cho mọi span của giá -> phải ghi đè có chủ đích cho 3 nhãn ưu đãi */
+.detail-service-bottom .sb-price-wrap .sb-price-sale { font-size: 18px !important; color: #b42318 !important; }
+.detail-service-bottom .sb-price-wrap .sb-price-old { font-size: 13px !important; font-weight: 600 !important; color: #7c8a84 !important; }
+.detail-service-bottom .sb-price-wrap .sb-price-tag { font-size: 11.5px !important; font-weight: 700 !important; color: #6b4a07 !important; letter-spacing: 0 !important; }
+.detail-service-bottom .sb-price-wrap { font-size: inherit !important; }
