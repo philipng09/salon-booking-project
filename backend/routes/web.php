@@ -10,7 +10,8 @@ use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\AiConsultationController;
-use App\Http\Controllers\HairModelApplicationController;
+use App\Http\Controllers\BookingSupportController;
+use App\Http\Controllers\RefundController;
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +35,10 @@ Route::controller(AiConsultationController::class)->group(function () {
         ->name('consultation.image');
     Route::delete('/consultation/{id}', 'destroy')->whereNumber('id')->name('consultation.destroy');
 });
+
+// Khung giờ trống: khách vãng lai cũng xem được
+Route::get('/booking/available-slots', [BookingSupportController::class, 'availableSlots'])
+    ->name('booking.available-slots');
 
 // TH03 - CSRF Token cho Frontend API Client
 Route::get('/csrf-token', function () {
@@ -140,6 +145,20 @@ Route::middleware(['auth', 'role:customer'])
             [BookingController::class, 'store']
         )->name('booking.store');
 
+        // Voucher khi đặt lịch
+        Route::get('/booking/available-vouchers', [BookingSupportController::class, 'availableVouchers'])
+            ->name('booking.available-vouchers');
+        Route::post('/booking/voucher-preview', [BookingSupportController::class, 'previewVoucher'])
+            ->name('booking.voucher-preview');
+
+        // NG33 - Hoàn tiền (khách). Giữ đúng tên route + throttle của Ngân (tests/Feature/RefundServiceTest)
+        Route::get('/my-bookings/{id}/refund', [RefundController::class, 'showCustomer'])
+            ->whereNumber('id')->name('refunds.customer.show');
+        Route::post('/my-bookings/{id}/refund', [RefundController::class, 'store'])
+            ->whereNumber('id')
+            ->middleware('throttle:10,1')
+            ->name('refunds.customer.store');
+
         // TH10 - Lịch sử đặt lịch
         Route::get(
             '/my-bookings',
@@ -193,21 +212,15 @@ Route::middleware(['auth', 'role:customer'])
                     'applyHairModel'
                 )->whereNumber('id')->name('hair-models.apply');
 
-                Route::get(
-                    '/my-hair-model-applications',
-                    'myHairModelApplications'
-                )->name('hair-models.my-applications');
+                // Đã gỡ GET /my-hair-model-applications và DELETE /blogs/{id} (khách):
+                // CustomerController không có myHairModelApplications() / destroyBlog() và không trang nào gọi.
+                // Admin xóa blog vẫn dùng DELETE /admin/blogs/{id} (admin.blogs.destroy).
 
-                // DY11 - Gửi / xóa bài viết của chính mình
+                // DY11 - Gửi bài viết
                 Route::post(
                     '/blogs/submit',
                     'submitBlog'
                 )->name('blogs.submit');
-
-                Route::delete(
-                    '/blogs/{id}',
-                    'destroyBlog'
-                )->whereNumber('id')->name('blogs.destroy');
 
                 // TH08 - Xem thông tin cá nhân
                 Route::get(
@@ -284,6 +297,18 @@ Route::prefix('owner')
         Route::patch('/bookings/{id}/status', 'updateBookingStatus')
             ->name('bookings.status');
 
+        Route::get('/bookings', 'bookings')->name('bookings.index');
+        Route::patch('/bookings/{id}/cash-paid', 'markCashPaid')
+            ->whereNumber('id')->name('bookings.cash-paid');
+        Route::patch('/services/{id}/availability', 'setServiceAvailability')
+            ->whereNumber('id')->name('services.availability');
+        Route::put('/stylists/{id}', 'updateStylist')
+            ->whereNumber('id')->name('stylists.update');
+        Route::patch('/stylists/{id}/schedule', 'updateStylistSchedule')
+            ->whereNumber('id')->name('stylists.schedule');
+        Route::delete('/stylists/{id}', 'destroyStylist')
+            ->whereNumber('id')->name('stylists.destroy');
+
         // DY15 / BUG11 - Tuyển mẫu tóc: Owner đăng -> pending -> Admin duyệt
         Route::get('/hair-models', 'hairModels')
             ->name('hair-models.index');
@@ -291,26 +316,13 @@ Route::prefix('owner')
         Route::post('/hair-models', 'storeHairModel')
             ->name('hair-models.store');
 
-        Route::put('/hair-models/{id}', 'updateHairModel')
-            ->whereNumber('id')->name('hair-models.update');
-
-        Route::patch('/hair-models/{id}/close', 'closeHairModel')
-            ->whereNumber('id')->name('hair-models.close');
-
-        Route::delete('/hair-models/{id}', 'destroyHairModel')
-            ->whereNumber('id')->name('hair-models.destroy');
-
-        Route::patch('/hair-model-applications/{id}/status', 'updateHairModelApplication')
-            ->whereNumber('id')->name('hair-model-applications.status');
+        Route::get('/hair-models/{id}/applications', 'hairModelApplications')
+            ->whereNumber('id')->name('hair-models.applications');
+        Route::patch('/applications/{id}/status', 'updateApplicationStatus')
+            ->whereNumber('id')->name('applications.status');
+        Route::post('/applications/{id}/booking', 'createBookingFromApplication')
+            ->whereNumber('id')->name('applications.booking');
     });
-
-/*
-| Ảnh tóc trong hồ sơ ứng tuyển: chỉ người gửi hồ sơ hoặc chủ salon của tin được xem
-*/
-Route::get('/hair-model-applications/{id}/photo', [HairModelApplicationController::class, 'photo'])
-    ->whereNumber('id')
-    ->middleware(['auth', 'role:customer,salon_owner'])
-    ->name('hair-model-applications.photo');
 
 /*
 |--------------------------------------------------------------------------
@@ -345,7 +357,36 @@ Route::prefix('admin')
 
         Route::delete('/reviews/{id}', 'destroyReview')
             ->name('reviews.destroy');
+
+        Route::get('/users', 'users')->name('users.index');
+        Route::get('/salons', 'salons')->name('salons.index');
+        Route::get('/bookings', 'bookings')->name('bookings.index');
+        Route::get('/payments', 'payments')->name('payments.index');
+        Route::get('/blogs', 'blogs')->name('blogs.index');
+        Route::get('/reviews', 'reviews')->name('reviews.index');
+
+        // Hoàn tiền (admin)
+        Route::get('/refunds', [RefundController::class, 'indexAdmin'])->name('refunds.index');
+        Route::get('/refunds/{id}', [RefundController::class, 'showAdmin'])
+            ->whereNumber('id')->name('refunds.show');
+        Route::post('/refunds/{id}/approve', [RefundController::class, 'approve'])
+            ->whereNumber('id')
+            ->middleware('throttle:10,1')
+            ->name('refunds.approve');
+        Route::post('/refunds/{id}/reject', [RefundController::class, 'reject'])
+            ->whereNumber('id')
+            ->middleware('throttle:10,1')
+            ->name('refunds.reject');
     });
+
+/*
+|--------------------------------------------------------------------------
+| TH10 - THÔNG BÁO KHÁCH HÀNG (Thông)
+|--------------------------------------------------------------------------
+| Khai báo trong routes/notifications.php. Đặt TRƯỚC fallback giao diện.
+*/
+
+require __DIR__ . '/notifications.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -354,8 +395,5 @@ Route::prefix('admin')
 | Luôn đặt CUỐI file.
 | Giữ nguyên cơ chế phục vụ Frontend của Phi.
 */
-
-// TH10 - Customer Notification System
-require __DIR__ . '/notifications.php';
 
 Route::fallback([FrontendController::class, 'show']);
