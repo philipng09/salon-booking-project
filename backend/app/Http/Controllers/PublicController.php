@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Salon;
 use App\Models\Blog;
 use App\Models\HairModel;
+use App\Models\Voucher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class PublicController extends Controller
@@ -33,8 +35,8 @@ class PublicController extends Controller
         }
 
         $salons = $this->publicSalonQuery()
-            ->with(['services:id,salon_id,name,category,price,duration'])
-            ->withMin('services as min_price', 'price')
+            ->with(['services' => fn ($q) => $this->activeServices($q)->select('id', 'salon_id', 'name', 'category', 'price', 'duration')])
+            ->withMin(['services as min_price' => fn ($q) => $this->activeServices($q)], 'price')
             ->orderByRaw('reviews_avg_rating IS NULL, reviews_avg_rating DESC')
             ->orderByDesc('reviews_count')
             ->limit(8)
@@ -87,6 +89,7 @@ class PublicController extends Controller
 
         // Dịch vụ "phù hợp" = đúng nhóm đã chọn và nằm trong khoảng giá
         $matchingService = function ($q) use ($categories, $min, $max) {
+            $this->activeServices($q);
             if ($categories) {
                 $q->whereIn('category', $categories);
             }
@@ -100,7 +103,7 @@ class PublicController extends Controller
 
         $query = $this->publicSalonQuery()
             ->with([
-                'services:id,salon_id,name,category,price,duration',
+                'services' => fn ($q) => $this->activeServices($q)->select('id', 'salon_id', 'name', 'category', 'price', 'duration'),
                 'stylists:id,salon_id,name,experience_years,avatar,available_hours',
             ])
             // Giá thấp nhất trong các dịch vụ phù hợp bộ lọc -> hiển thị "Giá chỉ từ" và sắp xếp theo giá
@@ -136,7 +139,7 @@ class PublicController extends Controller
 
         // Nhóm dịch vụ: salon phải cung cấp đủ mọi nhóm đã chọn
         foreach ($categories as $category) {
-            $query->whereHas('services', fn ($q) => $q->where('category', $category));
+            $query->whereHas('services', fn ($q) => $this->activeServices($q)->where('category', $category));
         }
 
         // Có ít nhất một dịch vụ phù hợp nằm trong khoảng giá
@@ -171,12 +174,12 @@ class PublicController extends Controller
     {
         $salon = $this->publicSalonQuery()
             ->with([
-                'services' => fn ($q) => $q->orderBy('price'),
+                'services' => fn ($q) => $this->activeServices($q)->orderBy('price'),
                 'stylists',
                 'reviews' => fn ($q) => $q->latest(),
                 'reviews.user:id,full_name',
             ])
-            ->withMin('services as min_price', 'price')
+            ->withMin(['services as min_price' => fn ($q) => $this->activeServices($q)], 'price')
             ->find($id);
 
         if (! $salon) {
@@ -185,7 +188,47 @@ class PublicController extends Controller
             ], 404);
         }
 
+        // Ưu đãi công khai đang hiệu lực (voucher riêng của salon + voucher toàn hệ thống).
+        // Dùng đúng điều kiện của BookingSupportController::availableVouchers để giá hiển thị khớp lúc đặt lịch.
+        $salon->setAttribute('vouchers', $this->publicVouchers($salon->id));
+
         return response()->json($salon);
+    }
+
+    /** Dịch vụ đang mở bán (chủ salon có thể tạm ẩn dịch vụ: services.is_active = 0) */
+    private function activeServices($query)
+    {
+        static $hasColumn = null;
+        $hasColumn ??= Schema::hasColumn('services', 'is_active');
+
+        return $hasColumn ? $query->where('services.is_active', true) : $query;
+    }
+
+    /** Voucher đang hiệu lực mà khách được xem: chỉ trả thông tin công khai, không trả lượt dùng */
+    private function publicVouchers(int $salonId): array
+    {
+        $now = now();
+
+        return Voucher::query()
+            ->where('status', 'active')
+            ->whereNotNull('starts_at')->where('starts_at', '<=', $now)
+            ->whereNotNull('expires_at')->where('expires_at', '>', $now)
+            ->where(fn ($q) => $q->whereNull('salon_id')->orWhere('salon_id', $salonId))
+            ->where(fn ($q) => $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'))
+            ->orderBy('expires_at')
+            ->get()
+            ->map(fn (Voucher $v) => [
+                'code' => $v->code,
+                'name' => $v->name,
+                'scope' => $v->salon_id ? 'salon' : 'system',
+                'discount_type' => $v->discount_type,
+                'discount_value' => (float) $v->discount_value,
+                'max_discount' => $v->max_discount !== null ? (float) $v->max_discount : null,
+                'min_order_value' => (float) $v->min_order_value,
+                'expires_at' => $v->expires_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     /** Salon công khai: chỉ salon đã được Admin duyệt (status = active), kèm điểm và số lượt đánh giá */
