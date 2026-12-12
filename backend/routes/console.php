@@ -21,3 +21,9 @@ Artisan::command('inspire', function () {
 )
     ->everyMinute()
     ->withoutOverlapping();
+    // TH10 - Customer booking reminders.
+\Illuminate\Support\Facades\Schedule::command(
+    'notifications:booking-reminders'
+)
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

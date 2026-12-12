@@ -355,4 +355,7 @@ Route::prefix('admin')
 | Giữ nguyên cơ chế phục vụ Frontend của Phi.
 */
 
+// TH10 - Customer Notification System
+require __DIR__ . '/notifications.php';
+
 Route::fallback([FrontendController::class, 'show']);
