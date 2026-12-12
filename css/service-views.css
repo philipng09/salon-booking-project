@@ -1,0 +1,110 @@
+/* SALONBOOK - RECENTLY VIEWED SERVICES */
+
+#panel-service-views .service-view-status {
+    color: #587269;
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 12px 0 20px;
+}
+
+#panel-service-views .service-view-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+#panel-service-views .service-view-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #dce7df;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(12, 81, 63, 0.05);
+    overflow-wrap: anywhere;
+}
+
+#panel-service-views .service-view-category {
+    align-self: flex-start;
+    padding: 5px 11px;
+    background: #e5f0e8;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0c513f;
+}
+
+#panel-service-views .service-view-card h3 {
+    color: #0a4336;
+    font-size: 19px;
+    line-height: 1.4;
+    margin: 0;
+}
+
+#panel-service-views .service-view-salon {
+    color: #0c513f;
+    font-weight: 600;
+    margin: 0;
+}
+
+#panel-service-views .service-view-address {
+    color: #587269;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+#panel-service-views .service-view-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+}
+
+#panel-service-views .service-view-price {
+    color: #0c513f;
+    font-size: 19px;
+}
+
+#panel-service-views .service-view-duration {
+    color: #587269;
+    font-size: 12px;
+}
+
+#panel-service-views .service-view-date {
+    color: #71827a;
+    font-size: 11px;
+    margin-top: auto;
+}
+
+#panel-service-views .service-view-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    background: #0c513f;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+#panel-service-views .service-view-link:hover {
+    background: #073b2e;
+}
+
+@media (max-width: 767px) {
+    #panel-service-views .service-view-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #panel-service-views .service-view-card {
+        padding: 17px;
+    }
+}

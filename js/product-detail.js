@@ -155,6 +155,7 @@ function initSalonDetailPage() {
         );
         if (found) {
             currentSelection.serviceId = String(found.id);
+            window.SalonBookServiceViews?.record(found.id);
             currentSelection.serviceName = found.name;
             currentSelection.servicePrice = Number(found.price) || 0;
             if (serviceSelect) serviceSelect.value = String(found.id);

@@ -14,3 +14,6 @@ Route::get('/user', function (Request $request) {
 Route::post('/consultation/ai', [AiConsultationController::class, 'store'])
     ->middleware(['web', 'auth', 'role:customer', 'throttle:ai-consultation'])
     ->name('api.consultation.ai');
+
+// Customer - Recently viewed services
+require __DIR__ . '/service-views.php';
