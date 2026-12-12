@@ -1,0 +1,569 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hỗ trợ khách hàng & Hướng dẫn sử dụng — SalonBook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/header-unified.css" />
+  <link rel="stylesheet" href="css/responsive-ux.css" />
+  <link rel="stylesheet" href="css/cart-booking.css" />
+  <link rel="stylesheet" href="css/help-center.css" />
+</head>
+<body>
+  <!-- ================= HEADER DÙNG CHUNG CỦA SALONBOOK ================= -->
+  <header class="site-header">
+    <div class="container nav-shell">
+        <a class="brand" href="index.html" aria-label="SalonBook - Trang chủ">
+            <img src="images/salonbook-mark.png" alt="" width="46" height="54">
+            <span>SALON<span class="brand-thin">BOOK</span></span>
+        </a>
+
+        <button class="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Mở menu">☰</button>
+
+        <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính">
+            <a href="index.html" >Trang chủ</a>
+            <a href="products.html">Đặt lịch</a>
+            <a href="blog.html">Blog</a>
+            <a href="tuvan.html">Tư vấn</a>
+            <a href="about.html" class="" aria-current="page">Giới thiệu</a>
+           
+        </nav>
+
+        <div class="nav-actions">
+            <!-- 1. Ô tìm kiếm nhanh -->
+           <div class="header-search-box">
+    <!-- Icon kính lúp SVG nét thanh mảnh, hiện đại -->
+    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input type="text" placeholder="Tìm kiếm salon,..." id="header-quick-search">
+</div>
+
+            <!-- 3. Nút Đăng ký / Đăng nhập nằm cuối -->
+            <div id="auth-action-container">
+                <a class="btn btn-yellow btn-top" href="auth.html">
+                    Đăng ký / Đăng nhập
+                </a>
+            </div>
+        </div>
+    </div>
+  </header>
+
+  <main class="hc-page">
+    <!-- Breadcrumb -->
+    <!-- Banner giới thiệu -->
+    <header class="hc-banner">
+      <div class="hc-container hc-banner-inner">
+        <div class="hc-banner-text">
+          <span class="hc-banner-badge">Trung tâm hỗ trợ SalonBook</span>
+          <h1>Hỗ trợ khách hàng & Hướng dẫn sử dụng</h1>
+          <p>Tra cứu nhanh câu hỏi thường gặp, xem quy trình đặt lịch 7 bước chi tiết và nắm rõ chính sách thanh toán, hủy lịch minh bạch tại SalonBook.</p>
+        </div>
+        <div class="hc-banner-quick">
+          <a href="help-center.html#faq" class="hc-quick-pill">Câu hỏi thường gặp</a>
+          <a href="help-center.html#booking-guide" class="hc-quick-pill">Hướng dẫn đặt lịch</a>
+          <a href="help-center.html#cancellation-policy" class="hc-quick-pill">Chính sách hủy lịch</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Nội dung chính 2 cột -->
+    <div class="hc-container hc-layout">
+      <!-- Mục lục điều hướng -->
+      <aside class="hc-sidebar" aria-label="Mục lục điều hướng">
+        <div class="hc-toc-card">
+          <p class="hc-toc-heading">Mục lục nội dung</p>
+          <nav class="hc-toc-nav">
+            <a href="help-center.html#faq" class="hc-toc-link is-active" data-section="faq">
+              <span class="hc-toc-num">01</span>
+              <span>Trung tâm trợ giúp (FAQ)</span>
+            </a>
+            <a href="help-center.html#booking-guide" class="hc-toc-link" data-section="booking-guide">
+              <span class="hc-toc-num">02</span>
+              <span>Hướng dẫn đặt lịch</span>
+            </a>
+            <a href="help-center.html#cancellation-policy" class="hc-toc-link" data-section="cancellation-policy">
+              <span class="hc-toc-num">03</span>
+              <span>Chính sách hủy lịch</span>
+            </a>
+          </nav>
+
+          <div class="hc-toc-contact">
+            <p class="hc-toc-contact-title">Cần hỗ trợ trực tiếp?</p>
+            <p class="hc-toc-contact-desc">Đội ngũ CSKH SalonBook sẵn sàng kiểm tra giao dịch và lịch hẹn cho bạn.</p>
+            <p class="hc-toc-contact-info">Hotline: <strong>1900 6868</strong><br />Email: <strong>support@salonbook.vn</strong></p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 3 Section nội dung -->
+      <div class="hc-main-content">
+
+        <!-- =========================================================
+             SECTION 1: TRUNG TÂM TRỢ GIÚP (#faq) - 21 Câu hỏi (4 nhóm)
+             ========================================================= -->
+        <section id="faq" class="hc-section" aria-labelledby="faq-heading">
+          <div class="hc-section-head">
+            <span class="hc-section-tag">Phần 01</span>
+            <h2 id="faq-heading">Trung tâm trợ giúp — Câu hỏi thường gặp</h2>
+            <p>Giải đáp chi tiết các thắc mắc phổ biến trong quá trình sử dụng tài khoản, tìm kiếm salon, đặt lịch và xử lý thanh toán.</p>
+          </div>
+
+          <!-- Nhóm A: Tài khoản khách hàng (5 câu) -->
+          <div class="hc-faq-group">
+            <h3 class="hc-group-title">A. Tài khoản khách hàng</h3>
+            <div class="hc-accordion">
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>1. Làm thế nào để đăng ký tài khoản mới trên SalonBook?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Bạn nhấn vào nút <strong>Đăng nhập</strong> trên thanh điều hướng (hoặc truy cập trang <a href="auth.html">Tài khoản</a>), chuyển sang tab <strong>Đăng ký</strong>, điền đầy đủ họ tên, email, số điện thoại và mật khẩu, sau đó nhấn xác nhận để tạo tài khoản khách hàng.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>2. Cách đăng nhập và đăng xuất khỏi hệ thống như thế nào?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Để đăng nhập, truy cập <a href="auth.html">trang Đăng nhập</a>, nhập email và mật khẩu đã đăng ký. Khi muốn đăng xuất, nhấn vào tên tài khoản hoặc ảnh đại diện của bạn ở góc trên bên phải màn hình và chọn <strong>Đăng xuất</strong>.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>3. Tôi quên mật khẩu thì lấy lại bằng cách nào?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Tại trang <a href="auth.html">Đăng nhập</a>, chọn liên kết <strong>Quên mật khẩu?</strong> (hoặc truy cập <a href="reset-password.html">Đặt lại mật khẩu</a>), nhập địa chỉ email đã đăng ký và làm theo hướng dẫn khôi phục mật khẩu mới.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>4. Làm sao để cập nhật thông tin cá nhân và số điện thoại?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Sau khi đăng nhập, bạn vào trang <a href="profile.html">Hồ sơ cá nhân</a>. Tại mục thông tin tài khoản, bạn có thể chỉnh sửa họ tên, số điện thoại, địa chỉ hoặc đổi mật khẩu rồi nhấn <strong>Lưu thay đổi</strong>.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>5. Tôi có thể xem lại lịch sử đặt lịch của mình ở đâu?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Toàn bộ lịch hẹn sắp tới, đã hoàn thành hoặc đã hủy đều được lưu tại mục <strong>Lịch hẹn của tôi</strong> trong trang <a href="profile.html">Tài khoản cá nhân</a>. Bạn có thể xem chi tiết dịch vụ, mã đơn, thời gian và trạng thái từng lịch.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nhóm B: Tìm kiếm salon và dịch vụ (5 câu) -->
+          <div class="hc-faq-group">
+            <h3 class="hc-group-title">B. Tìm kiếm salon và dịch vụ</h3>
+            <div class="hc-accordion">
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>6. Làm thế nào để tìm kiếm salon theo khu vực gần tôi?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Tại thanh tìm kiếm trên <a href="index.html">Trang chủ</a> hoặc trang <a href="products.html">Danh sách Salon</a>, bạn chọn tỉnh/thành phố hoặc quận/huyện mong muốn để hệ thống hiển thị các salon đang hoạt động tại khu vực đó.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>7. Tôi có thể tìm kiếm trực tiếp theo tên salon hoặc tên dịch vụ không?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Có. Bạn chỉ cần nhập từ khóa (ví dụ: tên salon, "cắt tóc", "uốn", "nhuộm", "phục hồi") vào ô tìm kiếm trên trang <a href="products.html">Danh sách Salon</a>, hệ thống sẽ tự động gợi ý và lọc các kết quả khớp nhất.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>8. Cách sử dụng bộ lọc để chọn salon phù hợp nhất?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Trên trang <a href="products.html">Danh sách Salon</a>, bạn có thể kết hợp nhiều tiêu chí lọc cùng lúc như: khu vực, loại dịch vụ, khoảng giá và mức đánh giá sao để thu hẹp danh sách salon đúng nhu cầu và ngân sách.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>9. Làm sao để xem địa chỉ chính xác và bản đồ đường đi đến salon?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Khi nhấn vào một salon bất kỳ để mở trang chi tiết salon, địa chỉ cụ thể và bản đồ vị trí trực quan sẽ hiển thị ngay trong phần thông tin tổng quan giúp bạn dễ dàng tra cứu lộ trình di chuyển.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>10. Tôi có thể xem bảng giá dịch vụ, chuyên viên và đánh giá trước khi đặt không?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Hoàn toàn được. Trong trang chi tiết của mỗi salon, hệ thống công khai đầy đủ danh sách dịch vụ kèm giá niêm yết, thời lượng thực hiện, danh sách chuyên viên (stylist) và các nhận xét thực tế từ khách hàng đã trải nghiệm.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nhóm C: Đặt lịch và thanh toán (6 câu) -->
+          <div class="hc-faq-group">
+            <h3 class="hc-group-title">C. Đặt lịch và thanh toán</h3>
+            <div class="hc-accordion">
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>11. Tôi có bắt buộc phải đăng nhập để đặt lịch không?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Có. Bạn cần <a href="auth.html">đăng nhập tài khoản khách hàng</a> trước khi hoàn tất đặt lịch. Việc này giúp hệ thống gắn lịch hẹn với hồ sơ của bạn để theo dõi trạng thái, thanh toán, nhận thông báo và quản lý hủy/đánh giá sau dịch vụ.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>12. Làm thế nào để chọn dịch vụ, chuyên viên và khung giờ hẹn?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Tại trang chi tiết salon, bạn tick chọn một hoặc nhiều dịch vụ muốn làm, nhấn <strong>Đặt lịch ngay</strong>, sau đó chọn chuyên viên (nếu có yêu cầu), chọn ngày và khung giờ còn trống trên lịch rồi kiểm tra lại thông tin trước khi xác nhận.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>13. SalonBook hiện hỗ trợ những phương thức thanh toán nào?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Hệ thống hỗ trợ 2 phương thức thanh toán: <strong>Thanh toán trực tuyến qua cổng VNPAY</strong> (thẻ ATM nội địa, thẻ quốc tế, ví/ứng dụng ngân hàng quét mã VNPAY-QR) và <strong>Thanh toán trực tiếp tại salon</strong> sau khi sử dụng dịch vụ.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>14. Cách kiểm tra trạng thái thanh toán của đơn đặt lịch?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Bạn truy cập <a href="profile.html">Tài khoản cá nhân</a> &rarr; <strong>Lịch hẹn của tôi</strong>. Mỗi lịch hẹn đều hiển thị rõ nhãn trạng thái thanh toán (ví dụ: <em>Chưa thanh toán</em>, <em>Đang chờ xác minh</em>, <em>Đã thanh toán</em> hoặc <em>Thanh toán thất bại / Hết hạn</em>).</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>15. Tôi có thể tiếp tục thanh toán VNPAY nếu giao dịch còn hiệu lực không?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Nếu bạn chọn thanh toán VNPAY nhưng chưa hoàn tất và phiên giao dịch vẫn còn thời hạn hiệu lực, bạn có thể mở lại chi tiết đơn trong mục <strong>Lịch hẹn của tôi</strong> tại <a href="profile.html">Hồ sơ cá nhân</a> và nhấn nút <strong>Tiếp tục thanh toán</strong> để hoàn tất.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>16. Làm thế nào để kiểm tra trạng thái xác nhận của lịch hẹn?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Ngay sau khi đặt lịch, bạn có thể theo dõi trạng thái lịch hẹn (<em>Chờ xác nhận</em>, <em>Đã xác nhận</em>, <em>Hoàn thành</em>, <em>Đã hủy</em>) tại mục <strong>Lịch hẹn của tôi</strong> trong trang <a href="profile.html">Tài khoản cá nhân</a>.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nhóm D: Hủy lịch và xử lý sự cố (5 câu) -->
+          <div class="hc-faq-group">
+            <h3 class="hc-group-title">D. Hủy lịch và xử lý sự cố</h3>
+            <div class="hc-accordion">
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>17. Làm thế nào để tự hủy một lịch hẹn đã đặt?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Vào <a href="profile.html">Tài khoản cá nhân</a> &rarr; <strong>Lịch hẹn của tôi</strong>, tìm lịch hẹn đủ điều kiện hủy (trước giờ hẹn tối thiểu 2 giờ và chưa thanh toán trực tuyến) và nhấn nút <strong>Hủy lịch</strong>, sau đó nhập lý do hủy để xác nhận.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>18. Tại sao hệ thống không cho phép tôi tự hủy lịch hẹn đã thanh toán?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Đối với các lịch hẹn đã thanh toán qua VNPAY, hệ thống khóa nút tự hủy thông thường nhằm bảo vệ giao dịch tài chính và tránh sai lệch đối soát. Khi cần hủy đơn đã thanh toán, bạn vui lòng liên hệ bộ phận hỗ trợ để được kiểm tra và xử lý theo quy trình.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>19. Cần làm gì khi tài khoản ngân hàng đã trừ tiền nhưng lịch hẹn chưa cập nhật?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Đôi khi cổng thanh toán cần thêm vài phút để đồng bộ dữ liệu. Bạn hãy tải lại trang <strong>Lịch hẹn của tôi</strong> sau 5–10 phút. Nếu trạng thái vẫn chưa chuyển sang <em>Đã thanh toán</em>, hãy chụp lại biên lai giao dịch VNPAY kèm mã lịch hẹn và gửi cho bộ phận hỗ trợ để đối soát thủ công.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>20. Giao dịch VNPAY báo "Đang chờ xác minh" thì tôi cần làm gì?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Khi giao dịch đang ở trạng thái chờ xác minh, bạn không nên tạo đơn trùng lặp hoặc thao tác hủy ngay lập tức. Hãy chờ hệ thống hoàn tất kiểm tra trạng thái từ cổng VNPAY hoặc liên hệ CSKH để được kiểm tra mã tham chiếu giao dịch.</p>
+                </div>
+              </div>
+
+              <div class="hc-accordion-item">
+                <button type="button" class="hc-accordion-trigger" aria-expanded="false">
+                  <span>21. Tôi có thể liên hệ bộ phận hỗ trợ SalonBook qua kênh nào?</span>
+                  <span class="hc-accordion-icon" aria-hidden="true">+</span>
+                </button>
+                <div class="hc-accordion-panel">
+                  <p>Bạn có thể liên hệ trực tiếp qua tổng đài hỗ trợ <strong>1900 6868</strong> (8:00 – 21:00 hằng ngày) hoặc gửi email về <strong>support@salonbook.vn</strong> kèm mã lịch hẹn và số điện thoại đăng ký tài khoản để được phản hồi nhanh nhất.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             SECTION 2: HƯỚNG DẪN ĐẶT LỊCH (#booking-guide) - 7 Bước
+             ========================================================= -->
+        <section id="booking-guide" class="hc-section" aria-labelledby="guide-heading">
+          <div class="hc-section-head">
+            <span class="hc-section-tag">Phần 02</span>
+            <h2 id="guide-heading">Hướng dẫn đặt lịch chi tiết (7 bước)</h2>
+            <p>Thực hiện theo trình tự 7 bước dưới đây để đặt dịch vụ làm đẹp nhanh chóng và chính xác trên SalonBook.</p>
+          </div>
+
+          <ol class="hc-steps-list">
+            <!-- Bước 1 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">01</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 1: Đăng ký hoặc đăng nhập tài khoản</h3>
+                  <span class="hc-step-pill">Bắt buộc</span>
+                </div>
+                <p>Truy cập trang tài khoản khách hàng để đăng nhập (hoặc tạo tài khoản mới nếu lần đầu sử dụng). Hệ thống yêu cầu đăng nhập khi đặt lịch để liên kết đơn hàng, lưu lịch sử giao dịch và hỗ trợ quản lý lịch hẹn thuận tiện.</p>
+                <div class="hc-step-actions">
+                  <a href="auth.html" class="hc-btn hc-btn-primary">Đi tới Đăng nhập / Đăng ký</a>
+                </div>
+              </div>
+            </li>
+
+            <!-- Bước 2 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">02</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 2: Tìm kiếm salon phù hợp</h3>
+                  <span class="hc-step-pill">Khám phá</span>
+                </div>
+                <p>Tìm kiếm salon theo khu vực (tỉnh/thành, quận/huyện), nhập tên salon hoặc dịch vụ mong muốn. Sử dụng các bộ lọc về mức giá, dịch vụ và điểm đánh giá để chọn salon ưng ý nhất.</p>
+                <div class="hc-step-actions">
+                  <a href="products.html" class="hc-btn hc-btn-outline">Xem Danh sách Salon</a>
+                </div>
+              </div>
+            </li>
+
+            <!-- Bước 3 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">03</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 3: Xem chi tiết salon và chọn dịch vụ</h3>
+                  <span class="hc-step-pill">Tham khảo</span>
+                </div>
+                <p>Nhấn vào salon để kiểm tra địa chỉ, bản đồ đường đi, giờ mở cửa, bảng giá dịch vụ, đội ngũ chuyên viên và các đánh giá từ khách hàng trước. Đánh dấu chọn dịch vụ phù hợp với nhu cầu của bạn.</p>
+              </div>
+            </li>
+
+            <!-- Bước 4 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">04</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 4: Thiết lập thông tin lịch hẹn</h3>
+                  <span class="hc-step-pill">Tùy chỉnh</span>
+                </div>
+                <p>Xác nhận danh sách dịch vụ đã chọn, lựa chọn chuyên viên phụ trách (nếu salon hỗ trợ chọn stylist), sau đó chọn ngày và khung giờ phục vụ còn trống. Kiểm tra kỹ thông tin liên hệ và thời gian hẹn.</p>
+              </div>
+            </li>
+
+            <!-- Bước 5 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">05</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 5: Kiểm tra đơn đặt lịch và thanh toán</h3>
+                  <span class="hc-step-pill">Xác nhận</span>
+                </div>
+                <p>Rà soát lại danh sách dịch vụ và tổng chi phí tạm tính. Nhập mã voucher ưu đãi (nếu có và đáp ứng điều kiện áp dụng), chọn <strong>Thanh toán qua VNPAY</strong> hoặc <strong>Thanh toán trực tiếp tại salon</strong>, rồi nhấn xác nhận đặt lịch theo quy trình.</p>
+              </div>
+            </li>
+
+            <!-- Bước 6 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">06</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 6: Theo dõi và quản lý lịch hẹn</h3>
+                  <span class="hc-step-pill">Quản lý</span>
+                </div>
+                <p>Truy cập mục <strong>Lịch hẹn của tôi</strong> trong trang tài khoản cá nhân để theo dõi trạng thái xác nhận lịch hẹn, trạng thái thanh toán VNPAY hoặc thực hiện các thao tác được hệ thống cho phép (tiếp tục thanh toán hoặc hủy lịch hợp lệ).</p>
+                <div class="hc-step-actions">
+                  <a href="profile.html" class="hc-btn hc-btn-primary">Mở Tài khoản cá nhân</a>
+                </div>
+              </div>
+            </li>
+
+            <!-- Bước 7 -->
+            <li class="hc-step-card">
+              <div class="hc-step-badge" aria-hidden="true">07</div>
+              <div class="hc-step-body">
+                <div class="hc-step-title-row">
+                  <h3>Bước 7: Trải nghiệm dịch vụ tại salon và đánh giá</h3>
+                  <span class="hc-step-pill">Hoàn tất</span>
+                </div>
+                <p>Đến salon đúng khung giờ đã đặt để được phục vụ. Sau khi hoàn thành dịch vụ, bạn có thể quay lại mục <strong>Lịch hẹn của tôi</strong> để gửi đánh giá chất lượng salon và chuyên viên đối với các lịch hẹn đủ điều kiện.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- =========================================================
+             SECTION 3: CHÍNH SÁCH HỦY LỊCH (#cancellation-policy) - 6 Nhóm
+             ========================================================= -->
+        <section id="cancellation-policy" class="hc-section" aria-labelledby="policy-heading">
+          <div class="hc-section-head">
+            <span class="hc-section-tag">Phần 03</span>
+            <h2 id="policy-heading">Chính sách hủy lịch & Quy định xử lý</h2>
+            <p>Quy định áp dụng cho các thao tác hủy lịch, đối soát thanh toán, hoàn tiền và sử dụng voucher trên hệ thống SalonBook.</p>
+          </div>
+
+          <div class="hc-policy-list">
+            <!-- A. Điều kiện hủy lịch -->
+            <article class="hc-policy-block">
+              <h3>A. Điều kiện hủy lịch</h3>
+              <ul>
+                <li>Lịch hẹn phải thuộc chính tài khoản khách hàng đang đăng nhập thực hiện thao tác.</li>
+                <li>Trạng thái hiện tại của lịch hẹn phải nằm trong nhóm trạng thái được hệ thống cho phép hủy.</li>
+                <li>Đối với luồng khách hàng tự hủy trực tuyến hiện tại, thao tác hủy cần được thực hiện <strong>trước thời điểm bắt đầu lịch hẹn ít nhất 2 giờ</strong>.</li>
+                <li>Các lịch hẹn đã ở trạng thái <strong>Hoàn thành</strong> hoặc <strong>Đã hủy</strong> trước đó không thể thực hiện hủy lại.</li>
+              </ul>
+            </article>
+
+            <!-- B. Lịch hẹn chưa thanh toán -->
+            <article class="hc-policy-block">
+              <h3>B. Lịch hẹn chưa thanh toán</h3>
+              <ul>
+                <li><strong>Lịch hẹn chọn thanh toán tại salon:</strong> Khách hàng có thể chủ động hủy trực tuyến nếu đáp ứng đầy đủ điều kiện về thời gian (trước giờ hẹn tối thiểu 2 giờ) và trạng thái đơn.</li>
+                <li><strong>Lịch hẹn VNPAY thất bại, bị hủy hoặc hết hạn:</strong> Các đơn có giao dịch VNPAY chưa hoàn tất (thất bại, hủy ngang hoặc hết hạn phiên thanh toán) sẽ được xem xét xử lý theo điều kiện trạng thái thực tế của đơn.</li>
+                <li><strong>Giao dịch VNPAY đang chờ xác minh:</strong> Hệ thống có thể tạm giới hạn thao tác hủy trực tiếp trên đơn đang chờ đối soát nhằm tránh xung đột và sai lệch trạng thái thanh toán.</li>
+              </ul>
+              <div class="hc-notice-box hc-notice-warning">
+                <strong>Lưu ý quan trọng về đối soát VNPAY:</strong> Hệ thống không khẳng định mọi lịch hẹn VNPAY hết hạn đều tự động chuyển sang trạng thái hủy ngay lập tức, do cơ chế đối soát tự động với cổng VNPAY hiện vẫn có giới hạn nhất định.
+              </div>
+            </article>
+
+            <!-- C. Lịch hẹn đã thanh toán -->
+            <article class="hc-policy-block">
+              <h3>C. Lịch hẹn đã thanh toán</h3>
+              <ul>
+                <li>Khách hàng <strong>không thể tự động hủy</strong> lịch hẹn đã ghi nhận trạng thái <em>Đã thanh toán</em> thông qua luồng tự hủy thông thường trên giao diện.</li>
+                <li>Trường hợp phát sinh nhu cầu hủy lịch đã thanh toán, khách hàng vui lòng liên hệ trực tiếp bộ phận hỗ trợ SalonBook để được kiểm tra giao dịch, xác nhận với salon và xử lý theo quy trình.</li>
+              </ul>
+            </article>
+
+            <!-- D. Chính sách hoàn tiền -->
+            <article class="hc-policy-block">
+              <h3>D. Chính sách hoàn tiền</h3>
+              <ul>
+                <li><strong>Phân biệt hủy lịch và hoàn tiền:</strong> Thao tác hủy lịch chỉ cập nhật trạng thái cuộc hẹn trên hệ thống và <strong>không đồng nghĩa</strong> với việc khoản tiền đã thanh toán được hoàn trả ngay lập tức.</li>
+                <li>Mọi trường hợp đã thanh toán phát sinh yêu cầu hoàn tiền đều cần được bộ phận vận hành kiểm tra, đối soát chứng từ và xử lý theo chính sách được xác nhận cho từng trường hợp cụ thể.</li>
+                <li>SalonBook <strong>không cam kết hoàn tiền tự động</strong> hoặc ấn định thời gian tiền về tài khoản ngân hàng khi tính năng hoàn tiền tự động qua cổng thanh toán chưa được hỗ trợ trực tiếp trên hệ thống.</li>
+              </ul>
+            </article>
+
+            <!-- E. Voucher và khuyến mãi -->
+            <article class="hc-policy-block">
+              <h3>E. Voucher và khuyến mãi</h3>
+              <ul>
+                <li>Mã voucher chỉ được áp dụng khi đơn đặt lịch đáp ứng đầy đủ điều kiện về giá trị đơn, dịch vụ, salon áp dụng và thời hạn hiệu lực của từng chương trình.</li>
+                <li>Việc khôi phục lại lượt sử dụng voucher sau khi hủy lịch phụ thuộc vào điều kiện của mã ưu đãi và quy trình xử lý trạng thái đơn của hệ thống tại thời điểm hủy.</li>
+                <li>Hệ thống chỉ áp dụng các chương trình ưu đãi được công bố chính thức, không tự ý phát sinh hoặc quy đổi mức giảm giá ngoài quy định.</li>
+              </ul>
+            </article>
+
+            <!-- F. Trường hợp phát sinh sự cố -->
+            <article class="hc-policy-block">
+              <h3>F. Trường hợp phát sinh sự cố</h3>
+              <ul>
+                <li><strong>Giao dịch thanh toán chưa được xác minh:</strong> Vui lòng giữ lại biên lai/mã giao dịch ngân hàng và không đặt trùng nhiều đơn mới trước khi kiểm tra trạng thái.</li>
+                <li><strong>Lịch hẹn đã quá thời gian nhưng trạng thái chưa cập nhật:</strong> Hệ thống có thể cần thời gian đồng bộ trạng thái từ phía salon hoặc cổng thanh toán.</li>
+                <li><strong>Salon không thể tiếp nhận lịch hẹn:</strong> Nếu salon gặp sự cố đột xuất không thể phục vụ đúng giờ đã xác nhận, bộ phận hỗ trợ sẽ phối hợp kiểm tra và hướng dẫn phương án xử lý phù hợp cho khách hàng.</li>
+              </ul>
+              <div class="hc-notice-box hc-notice-info">
+                <strong>Kênh tiếp nhận kiểm tra sự cố:</strong> Khi gặp bất kỳ trường hợp nào ở trên, vui lòng liên hệ tổng đài <strong>1900 6868</strong> hoặc email <strong>support@salonbook.vn</strong> kèm mã lịch hẹn để được hỗ trợ kiểm tra.
+              </div>
+            </article>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= FOOTER DÙNG CHUNG CỦA SALONBOOK ================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+
+        <a class="footer-brand" href="index.html">
+            <img src="images/salonbook-mark-white.png"
+                 alt=""
+                 width="44"
+                 height="50">
+            SALONBOOK
+        </a>
+
+        <p>YOUR BEAUTY, YOUR TIME</p>
+
+        <small>
+            Nguyên mẫu học tập · Nền tảng kết nối nhiều salon ·
+            Chưa nhận đặt lịch thật
+        </small>
+
+    </div>
+</footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/header-unified.js"></script>
+    <script src="js/help-center.js"></script>
+</body>
+</html>
+
+
