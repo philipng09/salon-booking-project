@@ -142,6 +142,8 @@
       stylists,
       servicesList: services,
       reviewsList: reviews,
+      // Ưu đãi công khai đang hiệu lực (chỉ có ở GET /salons/{id})
+      vouchers: Array.isArray(s.vouchers) ? s.vouchers : (previous && previous.vouchers) || [],
       source: "api"
     };
   }
