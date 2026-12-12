@@ -305,15 +305,16 @@
   opacity: 0.9;
 }
 
-/* 5. LƯỚI HIỂN THỊ SALON & ƯU ĐÃI */
+/* 5. LƯỚI SALON, BLOG VÀ LỊCH SỬ XEM */
 .salon-discovery {
   padding: 52px 0 46px;
 }
 
 .salon-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 19px;
+  grid-template-columns: repeat(3, minmax(0, 310px));
+  justify-content: start;
+  gap: 16px;
   align-items: stretch;
 }
 
@@ -321,8 +322,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  width: 100%;
+  max-width: 310px;
   height: 100%;
-  border-radius: 22px;
+  border-radius: 20px;
   overflow: hidden;
   background: #fffefa;
   border: 1px solid var(--line);
@@ -339,7 +342,9 @@
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 150px;
+  flex-shrink: 0;
+  aspect-ratio: auto;
   overflow: hidden;
   background: #e8dcc4;
 }
@@ -356,7 +361,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 22px 24px 25px;
+  padding: 12px 14px;
 }
 
 .salon-type {
@@ -367,9 +372,11 @@
 }
 
 .salon-card h3 {
-  font-size: 23px;
-  margin: 9px 0;
-  letter-spacing: -.045em;
+  font-size: 16px;
+  margin: 4px 0;
+  font-weight: 500;
+  letter-spacing: -.015em;
+  line-height: 1.4;
 }
 
 .card-rating {
@@ -389,85 +396,6 @@
   padding-bottom: 5px;
   font-weight: 800;
   font-size: 12px;
-}
-
-/* 6. THẺ ƯU ĐÃI & THỊNH HÀNH (TRENDING) */
-.trending-tabs {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.tab-btn-active {
-  border-radius: 20px;
-  padding: 8px 20px;
-  font-size: 13px;
-}
-
-.tab-btn-inactive {
-  background: #e3f0e6;
-  color: var(--forest);
-  border: none;
-  border-radius: 20px;
-  padding: 8px 20px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.trending-card {
-  position: relative;
-}
-
-.discount-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background: #0c513f;
-  color: white;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 800;
-  z-index: 2;
-}
-
-.trending-title {
-  font-size: 18px;
-  margin-bottom: 4px;
-}
-
-.trending-salon {
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
-
-.trending-price-box {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.new-price {
-  font-size: 18px;
-  font-weight: 800;
-  color: #0c513f;
-}
-
-.old-price {
-  font-size: 13px;
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
-.trending-book-btn {
-  border-radius: 16px;
-  padding: 10px;
-  text-align: center;
-  font-size: 13px;
-  margin-top: auto;
 }
 
 /* 7. LỊCH SỬ XEM, NÚT XÓA NHỎ MỜ & CARD GỌN */
@@ -497,43 +425,6 @@
   color: rgba(70, 80, 90, 0.85);
 }
 
-/* Thu nhỏ & giới hạn chiều rộng tối đa của mỗi card để 1 card cũng không bị kéo bè ngang */
-#recently-viewed-section .salon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 310px));
-  justify-content: start;
-  gap: 16px;
-}
-
-#recently-viewed-section .salon-card {
-  width: 100%;
-  max-width: 310px;
-}
-
-#recently-viewed-section .salon-art {
-  aspect-ratio: 16 / 10;
-  height: 150px;
-  max-height: 150px;
-}
-
-#recently-viewed-section .salon-card-body {
-  padding: 12px 14px;
-}
-
-#recently-viewed-section .salon-card-body h3 {
-  font-size: 16px;
-  margin: 4px 0;
-}
-
-#recently-viewed-section .salon-card-body p {
-  font-size: 12.5px;
-  margin: 3px 0;
-  line-height: 1.4;
-}
-
-#recently-viewed-section .salon-type {
-  font-size: 11px;
-}
 /* =========================================================================
    KHÔI PHỤC BỐ CỤC DỊCH VỤ NỔI BẬT & CARD
    ========================================================================= */
@@ -733,7 +624,7 @@
 
 .overline {
   font-size: 11px !important;
-  font-weight: 900 !important;
+  font-weight: 500 !important;
   letter-spacing: .17em !important;
   color: #52796f !important;
   margin: 0 0 10px !important;
@@ -743,9 +634,9 @@
 .section-head h2,
 .how-it-works h2,
 .salon-discovery h2 {
-  font-size: clamp(30px, 3vw, 46px) !important;
-  letter-spacing: -.06em !important;
-  font-weight: 850 !important;
+  font-size: clamp(26px, 3vw, 36px) !important;
+  letter-spacing: -.025em !important;
+  font-weight: 500 !important;
   margin: 0;
   line-height: 1.1;
   color: var(--forest, #0c513f);
@@ -777,8 +668,8 @@ img, video {
     gap: 13px;
   }
   .salon-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 310px));
+    gap: 16px;
   }
 }
 
@@ -787,10 +678,9 @@ img, video {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
   }
-  .salon-grid,
-  #recently-viewed-section .salon-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
+  .salon-grid {
+    grid-template-columns: repeat(2, minmax(0, 310px));
+    gap: 16px;
   }
 }
 
@@ -848,12 +738,14 @@ img, video {
     max-width: 100%;
   }
 
-  .service-grid,
-  .salon-grid,
-  #recently-viewed-section .salon-grid {
-    display: grid;
+  .service-grid {
     grid-template-columns: 1fr;
     gap: 15px;
+  }
+
+  .salon-grid {
+    grid-template-columns: minmax(0, 310px);
+    gap: 14px;
   }
 
   .site-header .nav-actions {
@@ -1231,4 +1123,201 @@ img, video {
   background: #ffffff;
   font-weight: 700;
   box-sizing: border-box;
+}
+/* =========================================
+   HOMEPAGE - WHY CHOOSE SALONBOOK
+   ========================================= */
+
+.why-salonbook {
+    padding: 64px 20px;
+    background: #f5f7ed;
+}
+
+.why-salonbook-inner {
+    max-width: 1410px;
+    margin-inline: auto;
+}
+
+.why-salonbook-heading {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.why-eyebrow {
+    color: #658177;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.why-salonbook-heading h2 {
+    color: #0c513f;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    margin: 0 0 12px;
+}
+
+.why-description {
+    color: #587269;
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 600px;
+    margin-inline: auto;
+}
+
+.why-salonbook-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.why-salonbook-card {
+    position: relative;
+    min-width: 0;
+    padding: 24px 20px;
+    border: 1px solid #dce7df;
+    border-radius: 18px;
+    background: #fffefa;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.why-salonbook-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 26px rgba(6, 62, 50, .09);
+}
+
+.why-number {
+    position: absolute;
+    right: 18px;
+    top: 18px;
+    color: #b0c6ba;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.why-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    background: #e1eee5;
+    color: #0c513f;
+    font-size: 26px;
+    font-weight: 800;
+}
+
+.why-salonbook-card h3 {
+    color: #0c513f;
+    font-size: 19px;
+    line-height: 1.4;
+    margin: 0 0 10px;
+}
+
+.why-salonbook-card p {
+    color: #587269;
+    font-size: 14px;
+    line-height: 1.65;
+    margin: 0;
+}
+
+.why-salonbook-cta {
+    margin-top: 28px;
+    text-align: center;
+}
+
+.why-salonbook-cta a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 12px 24px;
+    border-radius: 30px;
+    background: #ffc400;
+    color: #0c513f;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.why-salonbook-cta a:hover {
+    background: #efb800;
+}
+
+@media (max-width: 1023px) {
+    .why-salonbook-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .why-salonbook {
+        padding: 40px 16px;
+    }
+
+    .why-salonbook-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .why-salonbook-card {
+        padding: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .why-salonbook-card {
+        transition: none;
+    }
+
+    .why-salonbook-card:hover {
+        transform: none;
+    }
+}
+/* Typography và bố cục thống nhất - chỉ trang chủ */
+body:has(#main-content .hero) {
+  font-family: "Be Vietnam Pro", Arial, sans-serif;
+  font-weight: 400;
+}
+#main-content :is(h1,h2,h3,h4,p,a,button,input,select,textarea) {
+  font-family: "Be Vietnam Pro", Arial, sans-serif;
+}
+#main-content .hero h1 { font-weight: 600; letter-spacing: -.035em; }
+#main-content .hero-brand { font-weight: 600; }
+#main-content :is(.hero-eyebrow,.hero-perks > div,.booking-bar small,.booking-bar select,.booking-bar input,.filter-chip,.card-no) { font-weight: 500; }
+#main-content :is(.section-head h2,.how-it-works h2,.why-salonbook-heading h2) {
+  font-size: clamp(26px, 3vw, 36px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -.025em !important;
+  line-height: 1.3;
+}
+#main-content :is(.overline,.why-eyebrow) {
+  font-weight: 500 !important;
+  letter-spacing: 1.5px !important;
+  font-size: 11px;
+}
+#main-content .salon-discovery .section-head { margin-bottom: 18px; }
+#main-content .salon-card-body h3 { font-weight: 500; font-size: 16px; }
+#main-content :is(.service-card h3,.why-salonbook-card h3,.how-it-works strong) { font-weight: 500; letter-spacing: -.015em; }
+#main-content .salon-card-body p { font-size: 12.5px; line-height: 1.5; margin: 3px 0; font-weight: 400; overflow-wrap: anywhere; }
+#main-content .salon-card-body .card-rating { font-weight: 500; }
+#main-content .salon-type { font-weight: 500; font-size: 11px; letter-spacing: .06em; overflow-wrap: anywhere; }
+#main-content :is(.hero-copy,.service-card p,.why-salonbook-card p,.how-it-works p) { font-weight: 400; }
+#main-content :is(.salon-card-link,.all-services,.why-salonbook-cta a,.service-price-tag,.btn) { font-weight: 500; letter-spacing: normal; }
+#main-content .salon-card-footer-links { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: auto; padding-top: 8px; }
+#latest-blogs .salon-card-body h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#latest-blogs .salon-card-body p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#main-content section[hidden] { display: none !important; }
+@media (max-width: 767px) {
+  #main-content .salon-grid { grid-template-columns: minmax(0, 310px); }
+  #main-content .salon-card-body p { font-size: 13px; }
+  #main-content .salon-type { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-faq-btn, .sb-faq-popup { animation: none; }
+  .salon-card:hover { transform: none; }
 }
