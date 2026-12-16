@@ -13,6 +13,7 @@ use App\Http\Controllers\AiConsultationController;
 use App\Http\Controllers\BookingSupportController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\HairModelApplicationController;
+use App\Http\Controllers\CartController;
 
 /*
 |--------------------------------------------------------------------------
@@ -151,6 +152,13 @@ Route::middleware(['auth', 'role:customer'])
             ->name('booking.available-vouchers');
         Route::post('/booking/voucher-preview', [BookingSupportController::class, 'previewVoucher'])
             ->name('booking.voucher-preview');
+
+        // Giỏ dịch vụ lưu theo tài khoản - đồng bộ giữa các trình duyệt (js/cart.js)
+        Route::get('/cart-items', [CartController::class, 'index'])
+            ->name('cart.index');
+        Route::put('/cart-items', [CartController::class, 'sync'])
+            ->middleware('throttle:60,1')
+            ->name('cart.sync');
 
         // NG33 - Hoàn tiền (khách). Giữ đúng tên route + throttle của Ngân (tests/Feature/RefundServiceTest)
         Route::get('/my-bookings/{id}/refund', [RefundController::class, 'showCustomer'])
