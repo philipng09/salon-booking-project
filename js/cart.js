@@ -155,6 +155,9 @@
 
     refreshCart();
 
+    // Đã đăng nhập (khách hàng) -> lưu lên database
+    queueServerSync();
+
     window.dispatchEvent(new CustomEvent(
       "saloncart:change",
       { detail: getTotals() }
@@ -761,6 +764,208 @@
   }
 
   // ==========================================
+  // 13b. ĐỒNG BỘ GIỎ VỚI DATABASE (THEO TÀI KHOẢN)
+  // ==========================================
+  // - Khách vãng lai: chỉ dùng localStorage như cũ.
+  // - Khách hàng đã đăng nhập: GET/PUT /cart-items, nên cùng tài khoản
+  //   mở trình duyệt khác vẫn thấy cùng một giỏ.
+  // - SYNC_KEY ghi: giỏ trên máy này của ai (owner), còn thay đổi chưa
+  //   gửi lên server không (dirty).
+
+  const SYNC_KEY = "salonbook_cart_sync";
+  let syncUserId = null;   // id khách đang đồng bộ, null = không đồng bộ
+  let pulling = false;     // đang tải giỏ từ server -> hoãn gửi lên
+  let pushChain = Promise.resolve();
+
+  function readSyncMeta() {
+    try {
+      const meta = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+      return meta && typeof meta === "object" ? meta : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function writeSyncMeta(meta) {
+    try {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(meta));
+    } catch (error) { /* bỏ qua */ }
+  }
+
+  function readRawCart() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  // Ghi thẳng localStorage (không lọc theo danh mục), vì danh mục salon
+  // có thể chưa tải xong; loadCart() vẫn lọc khi đọc ra.
+  function writeRawCart(items) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (error) { /* bỏ qua */ }
+    refreshCart();
+    window.dispatchEvent(new CustomEvent(
+      "saloncart:change",
+      { detail: getTotals() }
+    ));
+  }
+
+  function toServerItems(items) {
+    return items
+      .filter(item => item && Number(item.salonId) > 0 && Number(item.serviceId) > 0)
+      .map(item => {
+        const row = {
+          salonId: Number(item.salonId),
+          serviceId: Number(item.serviceId)
+        };
+        if (item.stylistId && item.date && item.time) {
+          row.stylistId = Number(item.stylistId);
+          row.date = item.date;
+          row.time = item.time;
+        }
+        return row;
+      });
+  }
+
+  function fromServerItems(items) {
+    return (Array.isArray(items) ? items : []).map(item => {
+      const row = {
+        key: `${item.salonId}:${item.serviceId}`,
+        salonId: Number(item.salonId),
+        serviceId: String(item.serviceId),
+        quantity: 1
+      };
+      if (item.stylistId && item.date && item.time) {
+        row.stylistId = String(item.stylistId);
+        row.date = item.date;
+        row.time = item.time;
+      }
+      return row;
+    });
+  }
+
+  // Gộp giỏ khách vãng lai vào giỏ tài khoản (trùng dịch vụ -> giữ bản có lịch)
+  function mergeCarts(serverItems, localItems) {
+    const result = new Map();
+    [...serverItems, ...localItems].forEach(item => {
+      const key = `${item.salonId}:${item.serviceId}`;
+      const previous = result.get(key);
+      if (!previous || (!previous.date && item.date)) {
+        result.set(key, { ...item, key });
+      }
+    });
+    return Array.from(result.values());
+  }
+
+  function sameCart(a, b) {
+    const sig = list => JSON.stringify(
+      toServerItems(list)
+        .map(i => [i.salonId, i.serviceId, i.stylistId || 0, i.date || "", i.time || ""])
+        .sort()
+    );
+    return sig(a) === sig(b);
+  }
+
+  function pushToServer(items) {
+    const userId = syncUserId;
+    const payload = { items: toServerItems(items) };
+
+    pushChain = pushChain
+      .then(() => window.API.put("/cart-items", payload))
+      .then(() => {
+        if (syncUserId === userId) {
+          writeSyncMeta({ owner: userId, dirty: false });
+        }
+      })
+      .catch(error => {
+        // Giữ dirty = true -> lần tải trang sau sẽ gửi lại
+        console.warn("Chưa lưu được giỏ lên server:", error);
+      });
+
+    return pushChain;
+  }
+
+  // Gọi từ saveCart()
+  function queueServerSync() {
+    if (!syncUserId || !window.API) return;
+
+    writeSyncMeta({ owner: syncUserId, dirty: true });
+
+    if (pulling) return; // pullFromServer sẽ gửi sau khi gộp xong
+
+    pushToServer(readRawCart());
+  }
+
+  async function pullFromServer(userId) {
+    pulling = true;
+
+    try {
+      const result = await window.API.get("/cart-items");
+      if (syncUserId !== userId) return;
+
+      const serverItems = fromServerItems(result && result.items);
+      const localItems = readRawCart();
+      const meta = readSyncMeta();
+      let finalItems;
+
+      if (meta.owner === undefined || meta.owner === null) {
+        // Giỏ tạo lúc chưa đăng nhập -> gộp vào giỏ tài khoản
+        finalItems = mergeCarts(serverItems, localItems);
+      } else if (String(meta.owner) === String(userId) && meta.dirty) {
+        // Máy này còn thay đổi chưa gửi -> giữ bản trên máy
+        finalItems = localItems;
+      } else {
+        // Bình thường (hoặc giỏ của tài khoản khác) -> lấy theo server
+        finalItems = serverItems;
+      }
+
+      writeRawCart(finalItems);
+      writeSyncMeta({ owner: userId, dirty: !sameCart(finalItems, serverItems) });
+
+      if (!sameCart(finalItems, serverItems)) {
+        await pushToServer(finalItems);
+      }
+    } catch (error) {
+      console.warn("Không tải được giỏ từ server:", error);
+    } finally {
+      pulling = false;
+    }
+  }
+
+  function handleAuthChange(event) {
+    const auth = window.SalonBookAuth;
+    const user = auth && typeof auth.currentUser === "function"
+      ? auth.currentUser()
+      : null;
+
+    if (user && user.role === "customer" && window.API) {
+      if (String(syncUserId) === String(user.id)) return;
+      syncUserId = user.id;
+      pullFromServer(user.id);
+      return;
+    }
+
+    syncUserId = null;
+
+    // Lúc mới tải trang (chưa kiểm tra phiên xong) thì không xóa gì
+    if (!event) return;
+
+    // Đăng xuất / hết phiên -> xóa giỏ tài khoản khỏi máy này
+    // (giỏ vẫn còn trong database, đăng nhập lại sẽ tải về)
+    const meta = readSyncMeta();
+    if (meta.owner !== undefined && meta.owner !== null) {
+      try {
+        localStorage.removeItem(SYNC_KEY);
+      } catch (error) { /* bỏ qua */ }
+      writeRawCart([]);
+    }
+  }
+
+  // ==========================================
   // 14. API DÙNG CHUNG
   // ==========================================
 
@@ -789,7 +994,14 @@
     setupDirectBooking();
 
     document.addEventListener("click", handleClick);
+
+    // Đồng bộ giỏ theo tài khoản
+    window.addEventListener("salonbook:auth-changed", handleAuthChange);
+    handleAuthChange();
   }
+
+  // Danh mục salon từ API tải xong -> vẽ lại giỏ (giỏ từ server có thể chứa salon chưa có trong danh mục cũ)
+  window.addEventListener("salonbook:salons-loaded", refreshCart);
 
   if (document.readyState === "loading") {
     document.addEventListener(
